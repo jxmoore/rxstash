@@ -172,8 +172,12 @@ void main() {
     expect(s.provider!.value, 'CVS Pharmacy');
   });
 
-  test('default provider (no OCR) gives empty suggestions', () async {
-    final container = ProviderContainer();
+  test('unavailable OCR gives empty suggestions', () async {
+    final container = ProviderContainer(
+      overrides: [
+        ocrEngineProvider.overrideWithValue(const UnavailableOcrEngine()),
+      ],
+    );
     addTearDown(container.dispose);
     final s = await container.read(suggestionServiceProvider).suggest([
       'a.jpg',
