@@ -112,7 +112,17 @@ void main() {
     await tester.tap(find.text('Watch this folder'));
     await settle(tester);
 
-    final saved = await tester.runAsync(h.store.readWatchedFolder);
+    // The saves are real file writes; on slow machines (CI) they can land
+    // after settle(), so wait for the final state, up to a few seconds.
+    final saved = await tester.runAsync(() async {
+      var value = await h.store.readWatchedFolder();
+      for (var i = 0; i < 100; i++) {
+        if (value != null && value.includeSubfolders && !value.enabled) break;
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+        value = await h.store.readWatchedFolder();
+      }
+      return value;
+    });
     expect(saved!.includeSubfolders, isTrue);
     expect(saved.enabled, isFalse);
     expect(switchTile(tester, 'Include subfolders').value, isTrue);
