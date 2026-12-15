@@ -57,6 +57,23 @@ void main() {
       notifier.clearAll();
       expect(filter(), const ReceiptFilter(sort: ReceiptSort.amountDesc));
     });
+
+    test('showOnly replaces filters and search, keeps sort', () {
+      notifier
+        ..setQuery('walg')
+        ..setSort(ReceiptSort.amountAsc)
+        ..toggleYear(2025)
+        ..toggleCategory(CategoryIds.vision)
+        ..showOnly(tags: {'kids'}, years: {2026});
+      expect(
+        filter(),
+        const ReceiptFilter(
+          sort: ReceiptSort.amountAsc,
+          years: {2026},
+          tags: {'kids'},
+        ),
+      );
+    });
   });
 
   test('ReceiptSummary totals and outstanding', () {
