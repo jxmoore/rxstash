@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rxstash/app/app.dart';
 import 'package:rxstash/app/router.dart';
+import 'package:rxstash/data/local/database.dart';
 import 'package:rxstash/data/local/image_store.dart';
 import 'package:rxstash/data/providers.dart';
 
@@ -35,10 +36,7 @@ Future<GoRouter> pumpApp(
   final db = memoryDatabase();
   final temp = Directory.systemTemp.createTempSync('rxstash_app_');
   addTearDown(() async {
-    // Unmount first so drift stream subscriptions are cancelled.
-    await tester.pumpWidget(const SizedBox());
-    await tester.pump(Duration.zero);
-    await tester.runAsync(db.close);
+    await closeDatabase(tester, db);
     if (temp.existsSync()) temp.deleteSync(recursive: true);
   });
 
@@ -58,3 +56,11 @@ Future<GoRouter> pumpApp(
 
 /// Path of the top-most route, including pushed ones.
 String currentPath(GoRouter router) => router.state.uri.path;
+
+/// Unmounts the app, lets drift cancel its stream queries (it does so on a
+/// timer), then closes [db]. Closing with live queries hangs the test.
+Future<void> closeDatabase(WidgetTester tester, AppDatabase db) async {
+  await tester.pumpWidget(const SizedBox.shrink());
+  await tester.pump(const Duration(seconds: 1));
+  await db.close();
+}
