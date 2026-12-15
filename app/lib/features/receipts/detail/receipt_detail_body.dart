@@ -6,7 +6,9 @@ import 'package:rxstash/data/local/image_store.dart';
 import 'package:rxstash/domain/receipt.dart';
 
 import '../status/status_sheet.dart';
+import 'attachment_actions.dart';
 import 'attachment_viewer.dart';
+import 'file_actions.dart';
 import 'status_timeline.dart';
 
 /// Scrollable content of the receipt detail screen (#17).
@@ -122,6 +124,7 @@ class _ReceiptDetailBodyState extends ConsumerState<ReceiptDetailBody> {
           for (final a in receipt.attachments)
             (attachment: a, file: store.fileFor(receipt.id, a)),
         ];
+        final selected = resolved[_selected];
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -131,9 +134,11 @@ class _ReceiptDetailBodyState extends ConsumerState<ReceiptDetailBody> {
               key: ValueKey(receipt.attachments.map((a) => a.file).join('/')),
               attachments: resolved,
               onPageChanged: (i) => setState(() => _selected = i),
-              // Opening PDFs in the system viewer comes with #19.
-              onOpenPdf: (item) {},
+              onOpenPdf: (item) =>
+                  openAttachment(context, ref.read(fileActionsProvider), item),
             ),
+            const SizedBox(height: 12),
+            AttachmentActions(receipt: receipt, item: selected),
           ],
         );
       },

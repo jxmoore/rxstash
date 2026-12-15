@@ -4,6 +4,7 @@ import 'package:rxstash/app/router.dart';
 import 'package:rxstash/domain/enums.dart';
 import 'package:rxstash/domain/receipt.dart';
 import 'package:rxstash/features/receipts/detail/attachment_viewer.dart';
+import 'package:rxstash/features/receipts/detail/file_actions.dart';
 import 'package:rxstash/features/receipts/detail/status_timeline.dart';
 
 import '../../../app/helpers.dart';
@@ -129,23 +130,94 @@ void main() {
     expect(find.byType(BackButton), findsNothing);
   });
 
-  testWidgets('tapping an image opens it full screen', (tester) async {
-    await pumpDetail(tester, size: _tallPhone, receiptsToSave: [_receipt()]);
-    await tester.tap(find.byType(ZoomableImage));
-    await tester.pumpAndSettle();
-    expect(find.byType(FullScreenImageViewer), findsOneWidget);
+  group('open / share / save (#19)', () {
+    testWidgets('act on the selected image with a friendly file name', (
+      tester,
+    ) async {
+      final h = await pumpDetail(
+        tester,
+        size: _tallPhone,
+        receiptsToSave: [_receipt()],
+      );
+      final path = h.store.fileFor(_id, _image).path;
+
+      await scrollAndTap(tester, find.text('Open original'));
+      expect(h.fileActions.opened, [path]);
+
+      await scrollAndTap(tester, find.text('Share'));
+      expect(h.fileActions.shared, [
+        (
+          path: path,
+          mime: 'image/jpeg',
+          fileName: '2026-11-03_Walgreens_img_1.jpg',
+        ),
+      ]);
+
+      await scrollAndTap(tester, find.text('Save a copy'));
+      expect(h.fileActions.saved, [
+        (
+          path: path,
+          mime: 'image/jpeg',
+          fileName: '2026-11-03_Walgreens_img_1.jpg',
+        ),
+      ]);
+      expect(find.text('Copy saved.'), findsOneWidget);
+    });
+
+    testWidgets('paging to a PDF acts on the PDF', (tester) async {
+      final h = await pumpDetail(
+        tester,
+        size: _tallPhone,
+        receiptsToSave: [
+          _receipt(attachments: [_image, _pdf]),
+        ],
+      );
+      await scrollAndTap(tester, find.byTooltip('Next attachment'));
+      expect(find.byType(PdfTile), findsOneWidget);
+
+      final pdfPath = h.store.fileFor(_id, _pdf).path;
+      await scrollAndTap(tester, find.text('Open PDF'));
+      expect(h.fileActions.opened, [pdfPath]);
+
+      await scrollAndTap(tester, find.text('Share'));
+      expect(h.fileActions.shared.single.path, pdfPath);
+      expect(
+        h.fileActions.shared.single.fileName,
+        '2026-11-03_Walgreens_doc_1.pdf',
+      );
+    });
+
+    testWidgets('a file missing on this device is reported, not shared', (
+      tester,
+    ) async {
+      final h = await pumpDetail(
+        tester,
+        size: _tallPhone,
+        receiptsToSave: [_receipt()],
+        writeFiles: false,
+      );
+      await scrollAndTap(tester, find.text('Share'));
+      expect(h.fileActions.shared, isEmpty);
+      expect(find.text('This file isn’t on this device yet.'), findsOneWidget);
+    });
+
+    testWidgets('tapping an image opens it full screen', (tester) async {
+      await pumpDetail(tester, size: _tallPhone, receiptsToSave: [_receipt()]);
+      await tester.tap(find.byType(ZoomableImage));
+      await tester.pumpAndSettle();
+      expect(find.byType(FullScreenImageViewer), findsOneWidget);
+    });
   });
 
-  testWidgets('pages to a PDF tile', (tester) async {
-    await pumpDetail(
-      tester,
-      size: _tallPhone,
-      receiptsToSave: [
-        _receipt(attachments: [_image, _pdf]),
-      ],
+  test('suggestedFileName cleans the provider', () {
+    expect(
+      suggestedFileName(receipt(_id, provider: ' CVS / Pharmacy #12 '), _image),
+      '2026-11-03_CVS_Pharmacy_12_img_1.jpg',
     );
-    await scrollAndTap(tester, find.byTooltip('Next attachment'));
-    expect(find.byType(PdfTile), findsOneWidget);
+    expect(
+      suggestedFileName(receipt(_id, provider: '***'), _image),
+      '2026-11-03_receipt_img_1.jpg',
+    );
   });
 
   test('timeline shows reimbursed date and amount', () {
