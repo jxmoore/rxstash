@@ -5,9 +5,16 @@ import 'package:rxstash/features/capture/new_receipt_draft.dart';
 
 import '../features/capture/capture_screen.dart';
 import '../features/dashboard/dashboard_screen.dart';
+import '../features/export/export_screen.dart';
+import '../features/inbox/inbox_screen.dart';
 import '../features/receipts/receipt_detail_screen.dart';
 import '../features/receipts/receipt_edit_screen.dart';
+import '../features/reimburse/batch_detail_screen.dart';
+import '../features/reimburse/reimburse_screen.dart';
+import '../features/settings/categories_screen.dart';
+import '../features/settings/import_settings_screen.dart';
 import '../features/settings/settings_screen.dart';
+import '../features/settings/tags_screen.dart';
 import 'adaptive_scaffold.dart';
 import 'routes.dart';
 
@@ -87,8 +94,38 @@ GoRouter createAppRouter({String initialLocation = Routes.home}) {
           StatefulShellBranch(
             routes: [
               GoRoute(
+                path: Routes.reimburse,
+                builder: (context, state) => const ReimburseScreen(),
+                routes: [
+                  GoRoute(
+                    path: ':${Routes.batchIdParam}',
+                    builder: (context, state) => BatchDetailScreen(
+                      batchId: state.pathParameters[Routes.batchIdParam]!,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
                 path: Routes.settings,
                 builder: (context, state) => const SettingsScreen(),
+                routes: [
+                  GoRoute(
+                    path: 'tags',
+                    builder: (context, state) => const TagsScreen(),
+                  ),
+                  GoRoute(
+                    path: 'categories',
+                    builder: (context, state) => const CategoriesScreen(),
+                  ),
+                  GoRoute(
+                    path: 'import',
+                    builder: (context, state) => const ImportSettingsScreen(),
+                  ),
+                ],
               ),
             ],
           ),
@@ -98,6 +135,16 @@ GoRouter createAppRouter({String initialLocation = Routes.home}) {
         path: Routes.capture,
         parentNavigatorKey: rootKey,
         builder: (context, state) => const CaptureScreen(),
+      ),
+      GoRoute(
+        path: Routes.export,
+        parentNavigatorKey: rootKey,
+        builder: (context, state) => const ExportScreen(),
+      ),
+      GoRoute(
+        path: Routes.inbox,
+        parentNavigatorKey: rootKey,
+        builder: (context, state) => const InboxScreen(),
       ),
     ],
   );

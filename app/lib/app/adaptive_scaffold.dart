@@ -25,6 +25,11 @@ class AdaptiveScaffold extends StatelessWidget {
       label: 'Receipts',
     ),
     (
+      icon: Icons.payments_outlined,
+      selected: Icons.payments,
+      label: 'Reimburse',
+    ),
+    (
       icon: Icons.settings_outlined,
       selected: Icons.settings,
       label: 'Settings',

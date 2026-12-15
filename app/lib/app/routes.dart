@@ -17,6 +17,32 @@ abstract final class Routes {
   /// Settings tab.
   static const String settings = '/settings';
 
+  /// Reimburse tab: reimbursement batches (#54, #55).
+  static const String reimburse = '/reimburse';
+
+  /// One reimbursement batch.
+  static String reimburseBatch(String id) =>
+      '$reimburse/${Uri.encodeComponent(id)}';
+
+  /// Path parameter name for a batch id.
+  static const String batchIdParam = 'batchId';
+
+  /// Full-screen export flow (#36, #37). Use `context.push`.
+  static const String export = '/export';
+
+  /// Full-screen import inbox: shared and watched-folder files (#57, #58).
+  /// Use `context.push`.
+  static const String inbox = '/inbox';
+
+  /// Tags manager (#31).
+  static const String settingsTags = '/settings/tags';
+
+  /// Categories manager (#32).
+  static const String settingsCategories = '/settings/categories';
+
+  /// Watched-folder import settings, Windows only (#58).
+  static const String settingsImport = '/settings/import';
+
   /// Detail of one receipt. On wide windows it shows next to the list.
   static String receiptDetail(String id) =>
       '$receipts/${Uri.encodeComponent(id)}';
@@ -32,6 +58,7 @@ abstract final class Routes {
 enum AppTab {
   home(Routes.home),
   receipts(Routes.receipts),
+  reimburse(Routes.reimburse),
   settings(Routes.settings);
 
   new(this.path);
