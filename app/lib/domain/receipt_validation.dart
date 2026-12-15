@@ -1,4 +1,4 @@
-﻿import 'package:rxstash/domain/enums.dart';
+import 'package:rxstash/domain/enums.dart';
 import 'package:rxstash/domain/receipt.dart';
 import 'package:ulid/ulid.dart';
 
@@ -37,7 +37,7 @@ List<ValidationError> validateReceipt(Receipt receipt, {DateTime? today}) {
   final endOfToday = DateTime.utc(now.year, now.month, now.day, 23, 59, 59);
   if (receipt.serviceDate.isAfter(endOfToday)) {
     errors.add(
-      const ValidationError('serviceDate', 'Date canâ€™t be in the future.'),
+      const ValidationError('serviceDate', 'Date can’t be in the future.'),
     );
   }
   if (receipt.status == ReimbursementStatus.reimbursed) {
@@ -61,7 +61,7 @@ List<ValidationError> validateReceipt(Receipt receipt, {DateTime? today}) {
     errors.add(
       const ValidationError(
         'reimbursedDate',
-        'Reimbursement canâ€™t be before the service date.',
+        'Reimbursement can’t be before the service date.',
       ),
     );
   }

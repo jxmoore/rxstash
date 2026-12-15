@@ -1,15 +1,24 @@
+import 'dart:io';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rxstash/app/app.dart';
 import 'package:rxstash/app/router.dart';
+import 'package:rxstash/data/local/image_store.dart';
+import 'package:rxstash/data/providers.dart';
+
+import '../data/fixtures.dart';
 
 const phoneSize = Size(400, 800);
 const desktopSize = Size(1400, 900);
 const mediumDesktopSize = Size(1000, 800);
 
 /// Pumps [RxStashApp] at a logical [size] and returns its router.
+///
+/// Uses an in-memory database and a temp-dir image store, so screens that
+/// read data finish loading in tests.
 Future<GoRouter> pumpApp(
   WidgetTester tester, {
   required Size size,
@@ -23,9 +32,23 @@ Future<GoRouter> pumpApp(
   final router = createAppRouter(initialLocation: initialLocation);
   addTearDown(router.dispose);
 
+  final db = memoryDatabase();
+  final temp = Directory.systemTemp.createTempSync('rxstash_app_');
+  addTearDown(() async {
+    // Unmount first so drift stream subscriptions are cancelled.
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(Duration.zero);
+    await tester.runAsync(db.close);
+    if (temp.existsSync()) temp.deleteSync(recursive: true);
+  });
+
   await tester.pumpWidget(
     ProviderScope(
-      overrides: [routerProvider.overrideWithValue(router)],
+      overrides: [
+        routerProvider.overrideWithValue(router),
+        appDatabaseProvider.overrideWithValue(db),
+        imageStoreProvider.overrideWith((ref) async => ImageStore(temp)),
+      ],
       child: const RxStashApp(),
     ),
   );
