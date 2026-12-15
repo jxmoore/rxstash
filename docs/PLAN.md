@@ -1,12 +1,14 @@
-# HSA Helper — Build Plan
+# RxStash — Build Plan
 
-A personal app for capturing, organizing, and tracking HSA-eligible receipts on
-phone and desktop, with OneDrive as the shared store.
+**RxStash** is a personal app for capturing, organizing, and tracking
+HSA-eligible receipts on phone and desktop, with OneDrive as the shared store.
+You stash receipts now and reimburse yourself from the HSA later.
 
 ## Decisions (2026-12-15)
 
 | Topic | Decision |
 |---|---|
+| Name | **RxStash**. Android package ID `com.jxmoore.rxstash`; GitHub repo `jxmoore/rxstash` |
 | Phone | **Android only**, sideloaded as an APK (no Play Store) |
 | Desktop | **Windows only** |
 | OneDrive | **Personal** Microsoft account |
@@ -24,6 +26,9 @@ phone and desktop, with OneDrive as the shared store.
 | List, search, and filter past receipts | Running "unreimbursed balance" dashboard | Reminders ("10 unpaid receipts older than 1 yr") |
 | Edit metadata, notes, and tags | Bulk export (ZIP + CSV) for a tax year | |
 | Mark paid / reimbursed, with date and amount | Multiple images per receipt (EOB + receipt) | |
+| Capture quality check (blur and darkness warning) | Reimbursement batches with a PDF packet to submit | |
+| | Duplicate detection | |
+| | Share-to-app import (Android) and a watched folder (Windows) | |
 | Download / share the original image | | |
 | Same data on phone and desktop (OneDrive) | | |
 | Works offline, syncs when back online | | |
@@ -115,10 +120,11 @@ Key principles:
   "status": "unreimbursed",         // unreimbursed | submitted | reimbursed | paid_with_hsa
   "reimbursedDate": null,
   "reimbursedAmount": null,
+  "reimbursementBatchId": null,     // set when included in a reimbursement batch
   "tags": ["prescription", "2026"],
   "notes": "",
   "attachments": [
-    { "file": "img_1.jpg", "kind": "receipt", "mime": "image/jpeg" },
+    { "file": "img_1.jpg", "kind": "receipt", "mime": "image/jpeg", "phash": "c3a1e0f09b7d4421" },
     { "file": "eob.pdf", "kind": "eob", "mime": "application/pdf" }
   ],
   "ai": { "suggestedBy": "ocr+qwen2.5-1.5b", "acceptedFields": ["provider", "amount"] },
@@ -126,6 +132,22 @@ Key principles:
   "updatedAt": "2026-11-05T09:01:44Z",
   "updatedByDevice": "pixel-9",
   "deleted": false                  // soft delete (tombstone) so deletes sync
+}
+```
+
+`phash` is a 64-bit perceptual hash of the image, used for duplicate detection.
+
+```jsonc
+// batches/<id>.json (one per reimbursement batch)
+{
+  "id": "01JG7Q…",
+  "createdAt": "2026-12-20T15:00:00Z",
+  "submittedDate": "2026-12-20",
+  "reference": "HSA claim #A-12345",   // optional, from your HSA provider
+  "receiptIds": ["01JF3K…", "01JF3M…"],
+  "total": 812.40,
+  "status": "submitted",               // draft | submitted | reimbursed
+  "packet": "rxstash-batch-2026-12-20.pdf"
 }
 ```
 
@@ -143,7 +165,7 @@ notes, and tags.
   (free). Supported accounts: *Personal Microsoft accounts only*
   (authority `https://login.microsoftonline.com/consumers`).
 - Public client (no secret). Redirect URIs:
-  - Android: `msauth://<package>/<signature-hash>` (the hash comes from the
+  - Android: `msauth://com.jxmoore.rxstash/<signature-hash>` (the hash comes from the
     keystore we sign the sideloaded APK with, so keep that keystore safe)
   - Desktop: `http://localhost` (loopback, any port)
 - Scopes: **`Files.ReadWrite.AppFolder`** plus `offline_access`. The app can
@@ -154,7 +176,7 @@ notes, and tags.
 
 This is a one-time "Connect OneDrive" in Settings, not a login screen.
 
-### Folder layout (inside `OneDrive/Apps/HSA Helper/`)
+### Folder layout (inside `OneDrive/Apps/RxStash/`)
 
 ```
 receipts/
@@ -165,6 +187,9 @@ receipts/
       eob.pdf
     01JF3M…/
       …
+batches/
+  01JG7Q….json
+  01JG7Q….pdf     (the generated submission packet)
 settings/
   tags.json, categories.json
 exports/
@@ -241,18 +266,59 @@ UX: after capture, the form pre-fills with suggestions shown in a subtle
 
 1. **Home / Dashboard**: unreimbursed total (the "HSA shoebox" balance), count
    by status, recent receipts, and a large **+ Capture** button (FAB).
-2. **Capture**: camera with document-edge detection → crop → "add another
-   page?" → metadata form (AI suggestions if enabled). On desktop, drag and
-   drop a file or pick one.
+2. **Capture**: camera with document-edge detection → crop → quality check →
+   "add another page?" → metadata form (AI suggestions if enabled) →
+   duplicate warning if it matches an existing receipt. On desktop, drag and
+   drop a file, pick one, or let the watched folder pick it up. On Android,
+   share a file or image into RxStash from any app.
 3. **Receipts list**: search bar, filter chips (year, status, category,
    tag), sort, thumbnails. Swipe to mark reimbursed (mobile);
    multi-select plus bulk actions (desktop).
 4. **Receipt detail**: zoomable image(s), editable fields, tags, notes, a
    status timeline, and **Download / Share / Open original**.
-5. **Export**: choose a year or filter → ZIP of images plus CSV summary, or
+5. **Reimburse**: build a batch of unreimbursed receipts, either picked by hand
+   or auto-picked to reach a target amount, and generate the PDF packet to
+   upload to your HSA provider. Then mark the batch submitted, and later
+   reimbursed.
+6. **Export**: choose a year or filter → ZIP of images plus CSV summary, or
    PDF bundle. Useful for tax time or an HSA audit.
-6. **Settings**: OneDrive connection, sync status, local AI (on/off, model
+7. **Settings**: OneDrive connection, sync status, local AI (on/off, model
    download and size, heuristics-only mode), manage tags and categories, theme.
+
+### Feature details
+
+**Reimbursement batches**
+- Picking by target amount: choose unreimbursed receipts whose total is as
+  close as possible to the target without going over, preferring the oldest
+  first. You can adjust the selection by hand before confirming.
+- The packet is one PDF: a cover summary (date, receipt count, total, a line
+  per receipt) followed by every attachment, one page each.
+- Status flow: batch *draft* → *submitted* (all receipts become `submitted`,
+  with an optional reference) → *reimbursed* (all receipts become
+  `reimbursed`, with the reimbursed date and amount). Removing a receipt from
+  a draft batch is allowed; a submitted batch is locked except for its status.
+
+**Duplicate detection**
+- Checked when saving a new receipt, and available as a "find duplicates"
+  scan.
+- Signals: same service date and amount, a similar provider name (fuzzy
+  match), or near-identical images (perceptual-hash Hamming distance ≤ 6).
+- Shows a warning with a side-by-side comparison. You choose to save anyway,
+  merge as an extra attachment, or discard. It never blocks silently.
+
+**Share-to-app and watched-folder import**
+- Android: RxStash registers as a share target for images and PDFs (single
+  or multiple). Shared files open the capture flow with the files attached.
+- Windows: an optional watched folder in Settings (for example a scanner's
+  output folder). New image or PDF files show up in an "Inbox" to review and
+  turn into receipts. The original files are never deleted automatically.
+
+**Capture quality check**
+- Runs on-device after crop: a blur score (variance of the Laplacian on a
+  downscaled grayscale copy) and a brightness and contrast check.
+- Below the threshold, it shows "This looks blurry or dark: retake?" with
+  Retake or Keep anyway. Thresholds are tuned on the eval receipts and never
+  block saving.
 
 Design: Material 3, a calm teal/green "health finance" seed color, light and
 dark themes, large touch targets, amounts in tabular figures.
@@ -262,8 +328,8 @@ dark themes, large touch targets, amounts in tabular figures.
 ## 8. Project structure
 
 ```
-hsa_helper/
-  app/                         # Flutter project
+rxstash/                       # repo (local folder may still be hsa_helper)
+  app/                         # Flutter project (package com.jxmoore.rxstash)
     lib/
       main.dart
       app/                     # router (go_router), theme, adaptive scaffold
@@ -271,6 +337,8 @@ hsa_helper/
         capture/
         receipts/              # list, detail, edit
         dashboard/
+        reimburse/             # batches + packet PDF
+        inbox/                 # share target + watched-folder imports
         export/
         settings/
       data/
@@ -292,45 +360,54 @@ Key packages: `flutter_riverpod`, `go_router`, `drift`, `freezed` +
 `json_serializable`, `camera` / `image_picker`, a document-scanner plugin,
 `msal_auth`, `oauth2`, `http`/`dio`, `flutter_secure_storage`, `share_plus`,
 `file_picker`, `archive`, `pdf`, `google_mlkit_text_recognition`,
-`google_mlkit_document_scanner`, `llama_cpp_dart` (or equivalent FFI binding).
+`google_mlkit_document_scanner`, `llama_cpp_dart` (or equivalent FFI binding),
+`receive_sharing_intent` (Android share target), `watcher` (Windows folder),
+`image` (blur check and perceptual hash).
 
 ---
 
 ## 9. Milestones
 
+OneDrive sync is deliberately **second to last**. Everything before it is
+built and used on one device at a time, so the app is useful early without
+any Microsoft setup. To keep sync from becoming a rewrite later, the earlier
+milestones already:
+
+- store sync bookkeeping in the local database from day one (`updatedAt`,
+  `dirty`, soft-delete tombstones; see #9), and
+- keep every entity (receipts, tags, categories, batches) in the same JSON
+  shape the OneDrive layout uses.
+
+Until M4, the ZIP + CSV export (M2) is your backup.
+
 ### M0: Setup (½ day)
 - Install the Flutter SDK, Android Studio (SDK + emulator), and Visual Studio
   2022 with the "Desktop development with C++" workload (needed for Windows
   builds).
-- Create the Android release keystore (used for sideloading and for the MSAL
-  redirect hash).
+- Create the Android release keystore (used for sideloading, and later for
+  the MSAL redirect hash).
 - `flutter create`, lints, folder structure, CI (analyze + unit tests).
-- Register the Entra app (personal accounts) for OneDrive (can run in parallel).
 
 ### M1: Local-only MVP (2–4 days)
-- Receipt model, drift DB, image storage in the app documents folder.
+- Receipt model, drift DB (with sync bookkeeping columns), image storage in
+  the app documents folder.
 - Capture/import → form → save. List with search and filters. Detail and edit.
 - Mark reimbursed. Download/share an image.
+- Capture quality check (blur and darkness warning with Retake).
 - Adaptive layout working on Windows and the Android phone.
 - **Exit check:** usable daily on a single device.
 
-### M2: OneDrive sync (3–5 days)
-- Auth flow on each platform, token storage, "Connect OneDrive" in Settings.
-- `OneDriveRemoteStore`: upload/download JSON and attachments, delta query,
-  etags.
-- `SyncEngine`: dirty tracking, push and pull, conflict merge, tombstones,
-  sync status UI.
-- **Exit check:** a receipt captured on the phone shows up on the desktop
-  within seconds of a refresh, and edits round-trip both ways, including
-  offline edits.
-
-### M3: Organizing and export (2–3 days)
-- Tags manager, categories.
+### M2: Organizing and export (4–6 days)
+- Tags manager, categories (stored locally; they sync in M4).
 - Dashboard totals; bulk actions on desktop.
-- Year export (ZIP + CSV, optional PDF).
+- Year export (ZIP + CSV, optional PDF). This is also the backup until M4.
 - Multi-page and PDF attachments.
+- Reimbursement batches: selection (including by target amount), PDF
+  packet, and the batch status flow.
+- Duplicate detection (fields plus perceptual hash) with a comparison UI.
+- Android share target and Windows watched-folder Inbox.
 
-### M4: Local AI suggestions (3–5 days)
+### M3: Local AI suggestions (3–5 days)
 - `SuggestionService` interface; ML Kit OCR on Android; Windows.Media.Ocr
   platform channel.
 - Heuristic parser (dates, totals, providers, categories).
@@ -338,6 +415,20 @@ Key packages: `flutter_riverpod`, `go_router`, `drift`, `freezed` +
 - Suggestion UX (pre-fill, accept/reject) and Settings toggles.
 - Small eval set: about 20 of your real receipts with expected fields, kept
   locally and out of git, to measure accuracy and pick the model.
+
+### M4: OneDrive sync (4–6 days)
+- Register the Entra app (personal accounts) for OneDrive.
+- Auth flow on each platform, token storage, "Connect OneDrive" in Settings.
+- `OneDriveRemoteStore`: upload/download JSON and attachments, delta query,
+  etags, for receipts, `batches/` and `settings/`.
+- `SyncEngine`: dirty tracking, push and pull, conflict merge, tombstones,
+  sync status UI.
+- **First-connect seeding:** each device uploads what it has locally; the
+  merge rules dedupe by ID. If you used both devices separately before M4,
+  the duplicate detection from M2 catches the same receipt captured twice.
+- **Exit check:** a receipt captured on the phone shows up on the desktop
+  within seconds of a refresh, and edits round-trip both ways, including
+  offline edits.
 
 ### M5: Polish and distribution (1–3 days)
 - App icon, splash, empty states, error handling, accessibility.
@@ -357,7 +448,8 @@ Key packages: `flutter_riverpod`, `go_router`, `drift`, `freezed` +
 ## 10. Testing
 
 - **Unit:** model serialization, heuristic parsers, conflict merge, sync state
-  machine (with a fake `RemoteStore`).
+  machine (with a fake `RemoteStore`), batch target selection, duplicate
+  matching, and the blur score.
 - **Widget:** form validation, list filtering.
 - **Integration:** end-to-end capture → save → sync against a test OneDrive
   folder.
@@ -369,7 +461,8 @@ Key packages: `flutter_riverpod`, `go_router`, `drift`, `freezed` +
 
 | Risk | Mitigation |
 |---|---|
-| OneDrive auth differs per platform (especially Windows desktop) | Isolate it in `auth/`; build and verify it first in M2 |
+| OneDrive auth differs per platform (especially Windows desktop) | Isolate it in `auth/`; build and verify it first within M4 |
+| Sync added late forces a data-model rewrite | Sync bookkeeping columns, ULIDs, tombstones and the OneDrive JSON shape are used from M1; sync tests use a fake `RemoteStore` |
 | Sync bugs causing data loss | Soft deletes, never overwrite without an etag, and OneDrive's own version history as a backstop |
 | Local LLM too slow or memory-hungry on the phone | Text model on OCR output (not a vision model), 1–1.5B params, Q4; heuristics-only fallback; the LLM stays optional |
 | Losing the Android signing keystore | Back it up outside the repo; losing it breaks updates and the MSAL redirect |
