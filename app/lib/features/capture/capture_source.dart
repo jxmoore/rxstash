@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:rxstash/data/local/image_store.dart' as store;
 
 import 'android_capture_source.dart';
+import 'desktop_capture_source.dart';
 
 /// A file the user captured, picked or dropped, held in memory until the
 /// receipt is stored.
@@ -84,5 +85,10 @@ bool isSupportedCapture(CapturedFile file) =>
 
 /// The [CaptureSource] for the current platform. Override in tests.
 final Provider<CaptureSource> captureSourceProvider = Provider<CaptureSource>(
-  (ref) => AndroidCaptureSource(),
+  (ref) => switch (defaultTargetPlatform) {
+    TargetPlatform.windows ||
+    TargetPlatform.linux ||
+    TargetPlatform.macOS => DesktopCaptureSource(),
+    _ => AndroidCaptureSource(),
+  },
 );
