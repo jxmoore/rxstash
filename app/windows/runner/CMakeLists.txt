@@ -44,3 +44,8 @@ target_include_directories(${BINARY_NAME} PRIVATE "${CMAKE_SOURCE_DIR}")
 
 # Run the Flutter tool portions of the build. This must not be removed.
 add_dependencies(${BINARY_NAME} flutter_assemble)
+
+# C++/WinRT uses coroutines. Under C++17 newer MSVC (VS 2026) pulls in the
+# removed <experimental/coroutine> and fails with STL1011, so build the runner
+# as C++20, which uses the standard <coroutine> header instead.
+target_compile_features(${BINARY_NAME} PRIVATE cxx_std_20)
