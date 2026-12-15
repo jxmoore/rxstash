@@ -114,12 +114,12 @@ Key principles:
   "provider": "Walgreens",          // where
   "description": "Amoxicillin 500mg", // what
   "category": "pharmacy",           // medical | dental | vision | pharmacy | otc | mental_health | other
-  "amount": 23.47,                  // patient responsibility
+  "amountCents": 2347,              // patient responsibility, in cents (no float rounding)
   "currency": "USD",
   "paymentMethod": "personal_card", // hsa_card | personal_card | cash | …
   "status": "unreimbursed",         // unreimbursed | submitted | reimbursed | paid_with_hsa
   "reimbursedDate": null,
-  "reimbursedAmount": null,
+  "reimbursedAmountCents": null,
   "reimbursementBatchId": null,     // set when included in a reimbursement batch
   "tags": ["prescription", "2026"],
   "notes": "",
@@ -145,7 +145,7 @@ Key principles:
   "submittedDate": "2026-12-20",
   "reference": "HSA claim #A-12345",   // optional, from your HSA provider
   "receiptIds": ["01JF3K…", "01JF3M…"],
-  "total": 812.40,
+  "totalCents": 81240,
   "status": "submitted",               // draft | submitted | reimbursed
   "packet": "rxstash-batch-2026-12-20.pdf"
 }
