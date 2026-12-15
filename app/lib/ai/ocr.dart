@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:rxstash/ai/ocr_platform.dart';
 
 /// One recognized line of text, with its box in image pixels.
 class OcrLine {
@@ -51,9 +52,10 @@ abstract interface class OcrEngine {
   Future<OcrResult> recognize(String imagePath);
 }
 
-/// The platform's [OcrEngine]. Replaced by #39/#40; override in tests.
+/// The platform's [OcrEngine]: ML Kit on Android (#39), [UnavailableOcrEngine]
+/// elsewhere. Override in tests.
 final Provider<OcrEngine> ocrEngineProvider = Provider<OcrEngine>(
-  (ref) => const UnavailableOcrEngine(),
+  createPlatformOcrEngine,
 );
 
 /// Engine used where no OCR exists; always returns nothing.
