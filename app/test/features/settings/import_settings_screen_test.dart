@@ -117,7 +117,7 @@ void main() {
     final saved = await tester.runAsync(() async {
       var value = await h.store.readWatchedFolder();
       for (var i = 0; i < 100; i++) {
-        if (value != null && value.includeSubfolders && !value.enabled) break;
+        if (value.includeSubfolders && !value.enabled) break;
         await Future<void>.delayed(const Duration(milliseconds: 50));
         value = await h.store.readWatchedFolder();
       }
