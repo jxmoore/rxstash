@@ -14,7 +14,9 @@ import '../../data/fixtures.dart';
 import '../../test_temp.dart';
 import 'export_test_data.dart';
 
-final _labels = {for (final c in defaultCategories) c.id: c.label};
+final Map<String, String> _labels = {
+  for (final c in defaultCategories) c.id: c.label,
+};
 
 void main() {
   late Directory base;
@@ -53,7 +55,6 @@ void main() {
   test('contains the CSV, the JSON and the attachments', () async {
     final a = receipt(
       '01JG000000000000000000AAAAAA',
-      provider: 'Walgreens',
       serviceDate: DateTime.utc(2026, 3, 4),
     ).copyWith(attachments: const [jpg1, pdf1]);
     final b = receipt(

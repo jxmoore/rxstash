@@ -29,7 +29,7 @@ void main() {
   group('sanitizeFileName', () {
     test('replaces characters Windows forbids', () {
       expect(
-        sanitizeFileName('a<b>c:d"e/f\\g|h?i*j.txt'),
+        sanitizeFileName(r'a<b>c:d"e/f\g|h?i*j.txt'),
         'a_b_c_d_e_f_g_h_i_j.txt',
       );
       expect(sanitizeFileName('tab\there'), 'tab_here');

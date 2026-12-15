@@ -11,7 +11,9 @@ import 'package:rxstash/features/export/builders/pdf_builder.dart';
 import '../../data/fixtures.dart';
 import 'export_test_data.dart';
 
-final _labels = {for (final c in defaultCategories) c.id: c.label};
+final Map<String, String> _labels = {
+  for (final c in defaultCategories) c.id: c.label,
+};
 
 int _pageCount(pw.Document doc) => doc.document.pdfPageList.pages.length;
 

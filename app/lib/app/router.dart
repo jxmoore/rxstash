@@ -139,7 +139,11 @@ GoRouter createAppRouter({String initialLocation = Routes.home}) {
       GoRoute(
         path: Routes.export,
         parentNavigatorKey: rootKey,
-        builder: (context, state) => const ExportScreen(),
+        builder: (context, state) => ExportScreen(
+          selectedIds: state.extra is List<String>
+              ? state.extra! as List<String>
+              : null,
+        ),
       ),
       GoRoute(
         path: Routes.inbox,

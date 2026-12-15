@@ -8,7 +8,9 @@ import 'package:rxstash/features/export/builders/csv_builder.dart';
 
 import '../../data/fixtures.dart';
 
-final _labels = {for (final c in defaultCategories) c.id: c.label};
+final Map<String, String> _labels = {
+  for (final c in defaultCategories) c.id: c.label,
+};
 
 List<List<dynamic>> _decode(String csv) =>
     Csv(autoDetect: false).decode(csv.substring(1));
