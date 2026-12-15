@@ -5,32 +5,47 @@ import 'package:rxstash/features/receipts/list/receipt_filter_bar.dart';
 import 'package:rxstash/features/receipts/list/receipt_list_providers.dart';
 import 'package:rxstash/features/receipts/list/receipt_list_view.dart';
 import 'package:rxstash/features/receipts/list/receipt_search_field.dart';
+import 'package:rxstash/features/receipts/list/receipt_selection.dart';
+import 'package:rxstash/features/receipts/list/selection_app_bar.dart';
 
 /// Receipts tab: searchable, filterable list of receipts.
 ///
 /// Open a receipt with `context.go(Routes.receiptDetail(id))`; the router
 /// decides whether it appears in a side pane (wide) or as a pushed page.
-class ReceiptsScreen extends StatelessWidget {
+///
+/// With receipts selected (#34) the app bar turns into the bulk-action
+/// bar; on narrow windows Back clears the selection first.
+class ReceiptsScreen extends ConsumerWidget {
   const new({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Receipts'),
-        actions: const [ReceiptSortButton(), SizedBox(width: 4)],
-      ),
-      body: const Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: EdgeInsets.fromLTRB(12, 0, 12, 8),
-            child: ReceiptSearchField(),
-          ),
-          ReceiptFilterBar(),
-          SizedBox(height: 4),
-          Expanded(child: ReceiptListView()),
-        ],
+  Widget build(BuildContext context, WidgetRef ref) {
+    final selected = ref.watch(selectedReceiptsProvider);
+    final selecting = selected.isNotEmpty;
+    return PopScope(
+      canPop: !selecting,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) ref.read(receiptSelectionProvider.notifier).clear();
+      },
+      child: Scaffold(
+        appBar: selecting
+            ? SelectionAppBar(receipts: selected)
+            : AppBar(
+                title: const Text('Receipts'),
+                actions: const [ReceiptSortButton(), SizedBox(width: 4)],
+              ),
+        body: const Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: EdgeInsets.fromLTRB(12, 0, 12, 8),
+              child: ReceiptSearchField(),
+            ),
+            ReceiptFilterBar(),
+            SizedBox(height: 4),
+            Expanded(child: ReceiptListView()),
+          ],
+        ),
       ),
     );
   }

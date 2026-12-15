@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -5,8 +8,10 @@ import 'package:rxstash/app/breakpoints.dart';
 import 'package:rxstash/app/routes.dart';
 import 'package:rxstash/app/theme.dart';
 import 'package:rxstash/domain/receipt.dart';
+import 'package:rxstash/features/receipts/list/bulk_actions.dart';
 import 'package:rxstash/features/receipts/list/receipt_list_providers.dart';
 import 'package:rxstash/features/receipts/list/receipt_list_tile.dart';
+import 'package:rxstash/features/receipts/list/receipt_selection.dart';
 import 'package:rxstash/features/receipts/status/status_sheet.dart';
 
 /// The results area of the Receipts tab: summary line and rows, or an empty
@@ -36,40 +41,116 @@ class ReceiptListView extends ConsumerWidget {
   }
 }
 
-class _ReceiptList extends StatelessWidget {
+class _ReceiptList extends ConsumerStatefulWidget {
   const new({required this.receipts});
 
   final List<Receipt> receipts;
 
   @override
+  ConsumerState<_ReceiptList> createState() => _ReceiptListState();
+}
+
+/// Rows plus multi-select (#34): Ctrl-click toggles, Shift-click selects a
+/// range, long-press (or a row's checkbox) toggles. With the list focused,
+/// Ctrl+A selects every visible receipt, Esc clears the selection and
+/// Delete deletes it.
+class _ReceiptListState extends ConsumerState<_ReceiptList> {
+  final FocusNode _focus = FocusNode(debugLabel: 'receipt list');
+
+  @override
+  void dispose() {
+    _focus.dispose();
+    super.dispose();
+  }
+
+  ReceiptSelectionNotifier get _selection =>
+      ref.read(receiptSelectionProvider.notifier);
+
+  List<String> get _visibleIds => [for (final r in widget.receipts) r.id];
+
+  void _onTap(Receipt receipt, {required bool selecting, required bool wide}) {
+    final keys = HardwareKeyboard.instance;
+    if (keys.isShiftPressed) {
+      _focus.requestFocus();
+      _selection.selectRange(_visibleIds, receipt.id);
+    } else if (keys.isControlPressed || keys.isMetaPressed) {
+      _focus.requestFocus();
+      _selection.toggle(receipt.id);
+    } else if (selecting && !wide) {
+      _selection.toggle(receipt.id);
+    } else {
+      _focus.requestFocus();
+      _selection.clear();
+      context.go(Routes.receiptDetail(receipt.id));
+    }
+  }
+
+  void _toggle(Receipt receipt) {
+    _focus.requestFocus();
+    _selection.toggle(receipt.id);
+  }
+
+  void _deleteSelected() {
+    final selected = ref.read(selectedReceiptsProvider);
+    if (selected.isEmpty) return;
+    // Undo is offered in the snack bar.
+    unawaited(BulkActions(context, ref, selected).delete());
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final receipts = widget.receipts;
     final wide = Breakpoints.isWide(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        ReceiptSummaryLine(summary: ReceiptSummary.of(receipts)),
-        const Divider(height: 1),
-        Expanded(
-          child: _SelectedReceiptId(
-            builder: (context, selectedId) => ListView.builder(
-              // Room for the Capture FAB on narrow windows.
-              padding: EdgeInsets.only(bottom: wide ? 8 : 88),
-              itemCount: receipts.length,
-              itemBuilder: (context, index) {
-                final receipt = receipts[index];
-                final tile = ReceiptListTile(
-                  key: ValueKey('receipt-${receipt.id}'),
-                  receipt: receipt,
-                  selected: wide && receipt.id == selectedId,
-                  onTap: () => context.go(Routes.receiptDetail(receipt.id)),
-                );
-                if (wide) return tile;
-                return _SwipeForStatus(receipt: receipt, child: tile);
-              },
+    final checked = ref.watch(receiptSelectionProvider).ids;
+    final selecting = ref.watch(selectedReceiptsProvider).isNotEmpty;
+
+    return CallbackShortcuts(
+      bindings: {
+        const SingleActivator(LogicalKeyboardKey.keyA, control: true): () =>
+            _selection.selectAll(_visibleIds),
+        const SingleActivator(LogicalKeyboardKey.keyA, meta: true): () =>
+            _selection.selectAll(_visibleIds),
+        const SingleActivator(LogicalKeyboardKey.escape): _selection.clear,
+        const SingleActivator(LogicalKeyboardKey.delete): _deleteSelected,
+      },
+      child: Focus(
+        focusNode: _focus,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            ReceiptSummaryLine(summary: ReceiptSummary.of(receipts)),
+            const Divider(height: 1),
+            Expanded(
+              child: _SelectedReceiptId(
+                builder: (context, openId) => ListView.builder(
+                  // Room for the Capture FAB on narrow windows.
+                  padding: EdgeInsets.only(bottom: wide ? 8 : 88),
+                  itemCount: receipts.length,
+                  itemBuilder: (context, index) {
+                    final receipt = receipts[index];
+                    final isChecked = checked.contains(receipt.id);
+                    final tile = ReceiptListTile(
+                      key: ValueKey('receipt-${receipt.id}'),
+                      receipt: receipt,
+                      selected:
+                          isChecked ||
+                          (wide && !selecting && receipt.id == openId),
+                      checked: selecting ? isChecked : null,
+                      checkboxOnHover: wide,
+                      onCheckedChanged: () => _toggle(receipt),
+                      onLongPress: () => _toggle(receipt),
+                      onTap: () =>
+                          _onTap(receipt, selecting: selecting, wide: wide),
+                    );
+                    if (wide || selecting) return tile;
+                    return _SwipeForStatus(receipt: receipt, child: tile);
+                  },
+                ),
+              ),
             ),
-          ),
+          ],
         ),
-      ],
+      ),
     );
   }
 }
