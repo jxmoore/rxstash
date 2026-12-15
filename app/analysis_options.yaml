@@ -1,0 +1,21 @@
+# Strict lints for RxStash (#5). Based on very_good_analysis.
+include: package:very_good_analysis/analysis_options.yaml
+
+analyzer:
+  exclude:
+    - build/**
+    - "**/*.g.dart"
+    - "**/*.freezed.dart"
+    - android/**
+    - windows/**
+  language:
+    strict-casts: true
+    strict-inference: true
+    strict-raw-types: true
+
+linter:
+  rules:
+    # Personal app: no public API docs required.
+    public_member_api_docs: false
+    # Allow `package:rxstash/...` and relative imports inside lib/.
+    always_use_package_imports: false
