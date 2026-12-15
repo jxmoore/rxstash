@@ -54,7 +54,8 @@ abstract class Receipt with _$Receipt {
     /// What: short description of the item or service.
     required String description,
 
-    required ReceiptCategory category,
+    /// A category id (`CategoryIds` or a custom category's id).
+    required String category,
 
     /// Patient responsibility, in cents.
     required int amountCents,

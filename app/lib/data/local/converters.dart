@@ -40,16 +40,6 @@ class JsonEnumConverter<T extends Enum> extends TypeConverter<T, String> {
   String toSql(T value) => codes[value]!;
 }
 
-const Map<ReceiptCategory, String> receiptCategoryCodes = {
-  ReceiptCategory.medical: 'medical',
-  ReceiptCategory.dental: 'dental',
-  ReceiptCategory.vision: 'vision',
-  ReceiptCategory.pharmacy: 'pharmacy',
-  ReceiptCategory.otc: 'otc',
-  ReceiptCategory.mentalHealth: 'mental_health',
-  ReceiptCategory.other: 'other',
-};
-
 const Map<PaymentMethod, String> paymentMethodCodes = {
   PaymentMethod.hsaCard: 'hsa_card',
   PaymentMethod.personalCard: 'personal_card',

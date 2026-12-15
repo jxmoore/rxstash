@@ -1,8 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:rxstash/app/category_icons.dart';
 import 'package:rxstash/app/theme.dart';
 import 'package:rxstash/data/local/image_store.dart';
+import 'package:rxstash/data/providers.dart';
 import 'package:rxstash/domain/enums.dart';
 import 'package:rxstash/domain/receipt.dart';
 
@@ -134,7 +136,9 @@ class ReceiptThumbnail extends ConsumerWidget {
       color: scheme.surfaceContainerHighest,
       child: Center(
         child: Icon(
-          categoryIcon(receipt.category),
+          categoryDefIcon(
+            ref.watch(categoryLookupProvider).byId(receipt.category),
+          ),
           color: scheme.onSurfaceVariant,
         ),
       ),
@@ -156,14 +160,3 @@ class ReceiptThumbnail extends ConsumerWidget {
     );
   }
 }
-
-/// Icon for a [ReceiptCategory].
-IconData categoryIcon(ReceiptCategory category) => switch (category) {
-  ReceiptCategory.medical => Icons.medical_services_outlined,
-  ReceiptCategory.dental => Icons.health_and_safety_outlined,
-  ReceiptCategory.vision => Icons.visibility_outlined,
-  ReceiptCategory.pharmacy => Icons.local_pharmacy_outlined,
-  ReceiptCategory.otc => Icons.medication_outlined,
-  ReceiptCategory.mentalHealth => Icons.psychology_outlined,
-  ReceiptCategory.other => Icons.receipt_long_outlined,
-};

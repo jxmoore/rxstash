@@ -68,7 +68,7 @@ class LocalReceiptRepository implements ReceiptRepository {
       filter.years.map((y) => y.toString().padLeft(4, '0')),
     );
     addIn('r.status', filter.statuses.map((s) => reimbursementStatusCodes[s]!));
-    addIn('r.category', filter.categories.map((c) => receiptCategoryCodes[c]!));
+    addIn('r.category', filter.categories);
     if (filter.tags.isNotEmpty) {
       final marks = List.filled(filter.tags.length, '?').join(', ');
       where.add(

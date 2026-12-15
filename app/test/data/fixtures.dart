@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
 import 'package:rxstash/data/local/database.dart';
+import 'package:rxstash/domain/category.dart';
 import 'package:rxstash/domain/enums.dart';
 import 'package:rxstash/domain/receipt.dart';
 
@@ -17,7 +18,7 @@ Receipt receipt(
   DateTime? serviceDate,
   String provider = 'Walgreens',
   String description = 'Amoxicillin 500mg',
-  ReceiptCategory category = ReceiptCategory.pharmacy,
+  String category = CategoryIds.pharmacy,
   int amountCents = 2347,
   ReimbursementStatus status = ReimbursementStatus.unreimbursed,
   List<String> tags = const [],
@@ -45,7 +46,7 @@ Receipt fullReceipt(String id) => Receipt(
   serviceDate: DateTime.utc(2026, 11, 3),
   provider: 'Walgreens',
   description: 'Amoxicillin 500mg',
-  category: ReceiptCategory.mentalHealth,
+  category: CategoryIds.mentalHealth,
   amountCents: 2347,
   createdAt: DateTime.utc(2026, 11, 3, 18, 22, 10),
   updatedAt: DateTime.utc(2026, 11, 5, 9, 1, 44),

@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rxstash/app/theme.dart';
 import 'package:rxstash/data/local/image_store.dart';
+import 'package:rxstash/data/providers.dart';
 import 'package:rxstash/domain/receipt.dart';
 
 import '../status/status_sheet.dart';
@@ -58,7 +59,12 @@ class _ReceiptDetailBodyState extends ConsumerState<ReceiptDetailBody> {
                   label: 'Date of service',
                   value: DateFormat.yMMMd().format(receipt.serviceDate),
                 ),
-                _Field(label: 'Category', value: receipt.category.label),
+                _Field(
+                  label: 'Category',
+                  value: ref
+                      .watch(categoryLookupProvider)
+                      .labelOf(receipt.category),
+                ),
                 _Field(
                   label: 'Payment method',
                   value: receipt.paymentMethod.label,

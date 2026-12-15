@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:rxstash/data/providers.dart';
 import 'package:rxstash/domain/enums.dart';
 import 'package:rxstash/features/receipts/list/receipt_list_providers.dart';
 
@@ -15,6 +16,7 @@ class ReceiptFilterBar extends ConsumerWidget {
     final notifier = ref.read(receiptFilterProvider.notifier);
     final years = ref.watch(receiptYearsProvider);
     final tags = ref.watch(allTagsProvider).value ?? const <String>[];
+    final categories = ref.watch(categoryLookupProvider);
 
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
@@ -48,12 +50,15 @@ class ReceiptFilterBar extends ConsumerWidget {
             selected: filter.statuses,
             onToggle: notifier.toggleStatus,
           ),
-          MultiSelectChip<ReceiptCategory>(
+          MultiSelectChip<String>(
             key: const ValueKey('filter-category'),
             label: 'Category',
             options: [
-              for (final c in ReceiptCategory.values)
-                (value: c, label: c.label),
+              for (final c in categories.visible) (value: c.id, label: c.label),
+              // Keep selected hidden/unknown ids listed so they can be cleared.
+              for (final id in filter.categories)
+                if (!categories.visible.any((c) => c.id == id))
+                  (value: id, label: categories.labelOf(id)),
             ],
             selected: filter.categories,
             onToggle: notifier.toggleCategory,

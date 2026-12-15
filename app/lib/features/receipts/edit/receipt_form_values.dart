@@ -1,5 +1,6 @@
 import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart';
+import 'package:rxstash/domain/category.dart';
 import 'package:rxstash/domain/enums.dart';
 import 'package:rxstash/domain/receipt.dart';
 import 'package:rxstash/domain/receipt_validation.dart';
@@ -21,7 +22,7 @@ class ReceiptFormValues {
     required this.serviceDate,
     this.provider = '',
     this.description = '',
-    this.category = ReceiptCategory.medical,
+    this.category = CategoryIds.medical,
     this.amountText = '',
     this.paymentMethod = PaymentMethod.personalCard,
     this.tags = const [],
@@ -44,7 +45,9 @@ class ReceiptFormValues {
   final DateTime serviceDate;
   final String provider;
   final String description;
-  final ReceiptCategory category;
+
+  /// A category id.
+  final String category;
   final String amountText;
   final PaymentMethod paymentMethod;
   final List<String> tags;

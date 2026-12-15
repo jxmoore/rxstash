@@ -26,7 +26,8 @@ class ReceiptFilterNotifier extends Notifier<ReceiptFilter> {
   void toggleStatus(ReimbursementStatus status) =>
       state = state.copyWith(statuses: _toggle(state.statuses, status));
 
-  void toggleCategory(ReceiptCategory category) =>
+  /// Toggles the category with id [category].
+  void toggleCategory(String category) =>
       state = state.copyWith(categories: _toggle(state.categories, category));
 
   void toggleTag(String tag) =>

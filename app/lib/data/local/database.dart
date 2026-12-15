@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:rxstash/data/local/converters.dart';
+import 'package:rxstash/domain/category.dart';
 import 'package:rxstash/domain/enums.dart';
 import 'package:rxstash/domain/receipt.dart';
 
@@ -22,9 +23,9 @@ class Receipts extends Table {
   TextColumn get serviceDate => text().map(const DateOnlyColumnConverter())();
   TextColumn get provider => text()();
   TextColumn get description => text()();
-  TextColumn get category => text().map(
-    const JsonEnumConverter<ReceiptCategory>(receiptCategoryCodes),
-  )();
+
+  /// A category id; see `CategoryIds` and the [Categories] table.
+  TextColumn get category => text()();
   IntColumn get amountCents => integer()();
   TextColumn get currency => text().withDefault(const Constant('USD'))();
   TextColumn get paymentMethod =>
@@ -88,6 +89,24 @@ class ReceiptTags extends Table {
   Set<Column<Object>> get primaryKey => {receiptId, tag};
 }
 
+/// The editable category list (#32), seeded with `defaultCategories`.
+@DataClassName('CategoryRow')
+class Categories extends Table {
+  TextColumn get id => text()();
+  TextColumn get label => text()();
+  TextColumn get iconName => text().nullable()();
+  BoolColumn get builtIn => boolean().withDefault(const Constant(false))();
+  BoolColumn get hidden => boolean().withDefault(const Constant(false))();
+  IntColumn get position => integer()();
+  DateTimeColumn get updatedAt => dateTime()();
+
+  /// Changed locally since the last push of `settings/categories.json`.
+  BoolColumn get dirty => boolean().withDefault(const Constant(true))();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
 /// Name of the FTS5 table over provider, description, notes and tags.
 ///
 /// Its rowid is the rowid of the matching `receipts` row. Triggers keep it
@@ -140,7 +159,7 @@ END''',
 ];
 
 /// The local SQLite database (docs/PLAN.md section 4).
-@DriftDatabase(tables: [Receipts, Attachments, ReceiptTags])
+@DriftDatabase(tables: [Receipts, Attachments, ReceiptTags, Categories])
 class AppDatabase extends _$AppDatabase {
   /// Opens the app's database file, or [executor] if given
   /// (e.g. `NativeDatabase.memory()` in tests).
@@ -154,7 +173,7 @@ class AppDatabase extends _$AppDatabase {
   );
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -163,13 +182,35 @@ class AppDatabase extends _$AppDatabase {
       for (final statement in searchIndexStatements) {
         await customStatement(statement);
       }
+      await _seedCategories();
     },
     onUpgrade: (m, from, to) async {
-      // Add steps here as schemaVersion grows, e.g.
-      // if (from < 2) await m.addColumn(receipts, receipts.someColumn);
+      if (from < 2) {
+        // M2: custom categories.
+        await m.createTable(categories);
+        await _seedCategories();
+      }
     },
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');
     },
   );
+
+  /// Inserts [defaultCategories], keeping any that already exist.
+  Future<void> _seedCategories() async {
+    final now = DateTime.now().toUtc();
+    await batch((b) {
+      b.insertAll(categories, [
+        for (final c in defaultCategories)
+          CategoriesCompanion.insert(
+            id: c.id,
+            label: c.label,
+            iconName: Value(c.iconName),
+            builtIn: const Value(true),
+            position: c.position,
+            updatedAt: now,
+          ),
+      ], mode: InsertMode.insertOrIgnore);
+    });
+  }
 }

@@ -47,7 +47,7 @@ class _ReceiptEditorState extends ConsumerState<ReceiptEditor> {
   late final ReceiptFormValues _initial;
 
   late DateTime _serviceDate;
-  late ReceiptCategory _category;
+  late String _category;
   late PaymentMethod _paymentMethod;
   late List<String> _tags;
   late final TextEditingController _provider;
@@ -373,7 +373,7 @@ class _ReceiptEditorState extends ConsumerState<ReceiptEditor> {
         errorText: _errors[descriptionField],
       ),
     );
-    final categoryInput = DropdownButtonFormField<ReceiptCategory>(
+    final categoryInput = DropdownButtonFormField<String>(
       key: const Key('receipt-category'),
       initialValue: _category,
       isExpanded: true,
@@ -382,8 +382,8 @@ class _ReceiptEditorState extends ConsumerState<ReceiptEditor> {
         border: OutlineInputBorder(),
       ),
       items: [
-        for (final c in ReceiptCategory.values)
-          DropdownMenuItem(value: c, child: Text(c.label)),
+        for (final c in ref.watch(categoryLookupProvider).choicesFor(_category))
+          DropdownMenuItem(value: c.id, child: Text(c.label)),
       ],
       onChanged: enabled
           ? (c) => setState(() => _category = c ?? _category)

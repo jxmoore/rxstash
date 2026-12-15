@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rxstash/data/receipt_filter.dart';
+import 'package:rxstash/domain/category.dart';
 import 'package:rxstash/domain/enums.dart';
 import 'package:rxstash/features/receipts/list/receipt_list_providers.dart';
 
@@ -26,11 +27,11 @@ void main() {
     test('toggles values on and off', () {
       notifier
         ..toggleStatus(ReimbursementStatus.submitted)
-        ..toggleCategory(ReceiptCategory.dental)
+        ..toggleCategory(CategoryIds.dental)
         ..toggleYear(2026)
         ..toggleTag('kids');
       expect(filter().statuses, {ReimbursementStatus.submitted});
-      expect(filter().categories, {ReceiptCategory.dental});
+      expect(filter().categories, {CategoryIds.dental});
       expect(filter().years, {2026});
       expect(filter().tags, {'kids'});
       expect(filter().hasChipFilters, isTrue);

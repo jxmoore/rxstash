@@ -1,28 +1,5 @@
 import 'package:json_annotation/json_annotation.dart';
 
-/// What kind of HSA expense a receipt is.
-enum ReceiptCategory {
-  @JsonValue('medical')
-  medical('Medical'),
-  @JsonValue('dental')
-  dental('Dental'),
-  @JsonValue('vision')
-  vision('Vision'),
-  @JsonValue('pharmacy')
-  pharmacy('Pharmacy'),
-  @JsonValue('otc')
-  otc('Over the counter'),
-  @JsonValue('mental_health')
-  mentalHealth('Mental health'),
-  @JsonValue('other')
-  other('Other');
-
-  new(this.label);
-
-  /// Human-readable name for the UI.
-  final String label;
-}
-
 /// How the expense was originally paid.
 enum PaymentMethod {
   @JsonValue('hsa_card')
