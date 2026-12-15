@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:drift/drift.dart';
 import 'package:rxstash/domain/enums.dart';
+import 'package:rxstash/domain/imported_file.dart';
 import 'package:rxstash/domain/json_converters.dart';
 import 'package:rxstash/domain/receipt.dart';
 import 'package:rxstash/domain/reimbursement_batch.dart';
@@ -60,6 +61,12 @@ const Map<BatchStatus, String> batchStatusCodes = {
   BatchStatus.draft: 'draft',
   BatchStatus.submitted: 'submitted',
   BatchStatus.reimbursed: 'reimbursed',
+};
+
+const Map<ImportSource, String> importSourceCodes = {
+  ImportSource.share: 'share',
+  ImportSource.watched: 'watched',
+  ImportSource.manual: 'manual',
 };
 
 const Map<AttachmentKind, String> attachmentKindCodes = {

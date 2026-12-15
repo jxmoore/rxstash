@@ -111,6 +111,11 @@ void main() {
       [for (final c in defaultCategories) c.id],
     );
 
+    // The other M2 tables exist and are empty.
+    expect(await db.select(db.reimbursementBatches).get(), isEmpty);
+    expect(await db.select(db.batchReceipts).get(), isEmpty);
+    expect(await db.select(db.importedFiles).get(), isEmpty);
+
     // Full-text search still works on old rows.
     final found = await repo
         .watchReceipts(const ReceiptFilter(query: 'prescr'))

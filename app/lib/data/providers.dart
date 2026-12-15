@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:rxstash/data/batch_repository.dart';
 import 'package:rxstash/data/category_repository.dart';
+import 'package:rxstash/data/import_registry.dart';
 import 'package:rxstash/data/local/database.dart';
 import 'package:rxstash/data/receipt_repository.dart';
 import 'package:rxstash/domain/category.dart';
@@ -46,4 +47,10 @@ final Provider<CategoryLookup> categoryLookupProvider =
 final Provider<BatchRepository> batchRepositoryProvider =
     Provider<BatchRepository>(
       (ref) => LocalBatchRepository(ref.watch(appDatabaseProvider)),
+    );
+
+/// Registry of imported and dismissed files (#57, #58).
+final Provider<ImportRegistry> importRegistryProvider =
+    Provider<ImportRegistry>(
+      (ref) => LocalImportRegistry(ref.watch(appDatabaseProvider)),
     );

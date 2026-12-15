@@ -4,6 +4,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:rxstash/data/local/converters.dart';
 import 'package:rxstash/domain/category.dart';
 import 'package:rxstash/domain/enums.dart';
+import 'package:rxstash/domain/imported_file.dart';
 import 'package:rxstash/domain/receipt.dart';
 import 'package:rxstash/domain/reimbursement_batch.dart';
 
@@ -157,6 +158,22 @@ class BatchReceipts extends Table {
   Set<Column<Object>> get primaryKey => {batchId, receiptId};
 }
 
+/// Files already imported or dismissed (#57, #58), by content hash.
+/// Local-only.
+@DataClassName('ImportedFileRow')
+class ImportedFiles extends Table {
+  TextColumn get sha256 => text()();
+  TextColumn get originalPath => text()();
+  TextColumn get source =>
+      text().map(const JsonEnumConverter<ImportSource>(importSourceCodes))();
+  DateTimeColumn get importedAt => dateTime()();
+  TextColumn get receiptId => text().nullable()();
+  BoolColumn get dismissed => boolean().withDefault(const Constant(false))();
+
+  @override
+  Set<Column<Object>> get primaryKey => {sha256};
+}
+
 /// Name of the FTS5 table over provider, description, notes and tags.
 ///
 /// Its rowid is the rowid of the matching `receipts` row. Triggers keep it
@@ -217,6 +234,7 @@ END''',
     Categories,
     ReimbursementBatches,
     BatchReceipts,
+    ImportedFiles,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -251,6 +269,7 @@ class AppDatabase extends _$AppDatabase {
         await m.createTable(reimbursementBatches);
         await m.createTable(batchReceipts);
         await m.createIndex(batchReceiptsReceipt);
+        await m.createTable(importedFiles);
       }
     },
     beforeOpen: (details) async {
