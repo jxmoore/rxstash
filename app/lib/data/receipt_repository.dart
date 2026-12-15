@@ -1,5 +1,6 @@
 import 'package:collection/collection.dart';
 import 'package:drift/drift.dart';
+import 'package:rxstash/data/duplicate_matcher.dart';
 import 'package:rxstash/data/local/converters.dart';
 import 'package:rxstash/data/local/database.dart';
 import 'package:rxstash/data/local/fts_query.dart';
@@ -66,6 +67,11 @@ abstract interface class ReceiptRepository {
   /// Puts the attachments in the order of [files], which must list every
   /// attachment's file name exactly once.
   Future<void> reorderAttachments(String receiptId, List<String> files);
+
+  /// Existing non-deleted receipts (other than [receipt] itself) that may
+  /// duplicate [receipt] (#56), most convincing first. [receipt] need not
+  /// be saved yet. See [duplicateReasons] for the rules.
+  Future<List<DuplicateMatch>> findDuplicateCandidates(Receipt receipt);
 }
 
 /// A tag and how many non-deleted receipts use it.
@@ -356,6 +362,42 @@ class LocalReceiptRepository implements ReceiptRepository {
         }
         return r.copyWith(attachments: [for (final f in files) byFile[f]!]);
       });
+
+  @override
+  Future<List<DuplicateMatch>> findDuplicateCandidates(Receipt receipt) async {
+    const dates = DateOnlyColumnConverter();
+    const window = Duration(days: duplicateDateWindowDays);
+    final where = ['(r.amount_cents = ? AND r.service_date BETWEEN ? AND ?)'];
+    final variables = <Variable<Object>>[
+      Variable<int>(receipt.amountCents),
+      Variable<String>(dates.toSql(receipt.serviceDate.subtract(window))),
+      Variable<String>(dates.toSql(receipt.serviceDate.add(window))),
+    ];
+    if (receipt.attachments.any((a) => a.phash != null)) {
+      where.add(
+        'EXISTS (SELECT 1 FROM attachments a '
+        'WHERE a.receipt_id = r.id AND a.phash IS NOT NULL)',
+      );
+    }
+    final rows = await _db
+        .customSelect(
+          'SELECT r.* FROM receipts r WHERE r.deleted = 0 AND r.id != ? '
+          'AND (${where.join(' OR ')})',
+          variables: [Variable<String>(receipt.id), ...variables],
+          readsFrom: {_db.receipts, _db.attachments},
+        )
+        .get();
+    final candidates = await _hydrate([
+      for (final row in rows) _db.receipts.map(row.data),
+    ]);
+    final matches = [
+      for (final c in candidates)
+        if (duplicateReasons(receipt, c) case final reasons
+            when reasons.isNotEmpty)
+          DuplicateMatch(c, reasons),
+    ]..sort((a, b) => compareDuplicateMatches(receipt, a, b));
+    return matches;
+  }
 
   /// Loads receipt [id], applies [change] and saves the result (stamped
   /// and dirty) in one transaction. [change] returning null means "no
