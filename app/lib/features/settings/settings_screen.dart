@@ -1,8 +1,10 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/routes.dart';
+import '../inbox/inbox_controller.dart';
 
 /// Settings tab: a menu of sub-screens. Each entry is owned by its issue.
 class SettingsScreen extends StatelessWidget {
@@ -35,12 +37,7 @@ class SettingsScreen extends StatelessWidget {
             subtitle: const Text('ZIP with CSV, or a PDF bundle'),
             onTap: () => context.push(Routes.export),
           ),
-          ListTile(
-            leading: const Icon(Icons.inbox_outlined),
-            title: const Text('Import inbox'),
-            subtitle: const Text('Files waiting to become receipts'),
-            onTap: () => context.push(Routes.inbox),
-          ),
+          const _InboxTile(),
           if (isDesktop)
             ListTile(
               leading: const Icon(Icons.folder_open_outlined),
@@ -63,6 +60,30 @@ class SettingsScreen extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Inbox entry with a badge counting pending files (#57, #58).
+class _InboxTile extends ConsumerWidget {
+  const new();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final pending = ref.watch(pendingInboxCountProvider);
+    return ListTile(
+      leading: Badge(
+        isLabelVisible: pending > 0,
+        label: Text('$pending'),
+        child: const Icon(Icons.inbox_outlined),
+      ),
+      title: const Text('Import inbox'),
+      subtitle: Text(
+        pending == 0
+            ? 'Files waiting to become receipts'
+            : '$pending ${pending == 1 ? 'file' : 'files'} waiting',
+      ),
+      onTap: () => context.push(Routes.inbox),
     );
   }
 }
