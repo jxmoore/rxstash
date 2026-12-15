@@ -60,10 +60,10 @@ class _Form extends ConsumerWidget {
       final picked = await ref.read(folderPickerProvider)();
       if (picked == null || picked.isEmpty) return;
       // Choosing the first folder turns watching on.
-      await notifier.save(
-        settings.copyWith(
+      await notifier.change(
+        (current) => current.copyWith(
           path: picked,
-          enabled: settings.enabled || settings.path == null,
+          enabled: current.enabled || current.path == null,
         ),
       );
     }
@@ -113,14 +113,14 @@ class _Form extends ConsumerWidget {
           value: settings.enabled && path != null,
           onChanged: path == null
               ? null
-              : (on) => notifier.save(settings.copyWith(enabled: on)),
+              : (on) => notifier.change((s) => s.copyWith(enabled: on)),
         ),
         SwitchListTile(
           secondary: const Icon(Icons.account_tree_outlined),
           title: const Text('Include subfolders'),
           value: settings.includeSubfolders,
           onChanged: (on) =>
-              notifier.save(settings.copyWith(includeSubfolders: on)),
+              notifier.change((s) => s.copyWith(includeSubfolders: on)),
         ),
       ],
     );

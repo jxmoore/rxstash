@@ -130,11 +130,26 @@ class WatchedFolderNotifier extends AsyncNotifier<WatchedFolderSettings> {
     return await store.readWatchedFolder();
   }
 
+  Future<void> _pending = Future<void>.value();
+
   /// Saves [settings] and publishes them.
-  Future<void> save(WatchedFolderSettings settings) async {
-    final store = await ref.read(appSettingsStoreProvider.future);
-    state = AsyncData(settings);
-    await store.writeWatchedFolder(settings);
+  Future<void> save(WatchedFolderSettings settings) => change((_) => settings);
+
+  /// Applies [apply] to the current settings, then saves and publishes
+  /// the result. Changes run one at a time, each on top of the previous
+  /// one, so quick successive toggles never overwrite each other.
+  Future<void> change(
+    WatchedFolderSettings Function(WatchedFolderSettings current) apply,
+  ) {
+    final run = _pending.then((_) async {
+      final store = await ref.read(appSettingsStoreProvider.future);
+      final current = state.value ?? await future;
+      final next = apply(current);
+      state = AsyncData(next);
+      await store.writeWatchedFolder(next);
+    });
+    _pending = run.catchError((Object _) {});
+    return run;
   }
 }
 
