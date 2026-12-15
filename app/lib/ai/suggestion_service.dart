@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:rxstash/ai/heuristic_parser.dart';
 import 'package:rxstash/ai/ocr.dart';
 import 'package:rxstash/ai/suggestions.dart';
 
@@ -12,7 +13,7 @@ import 'package:rxstash/ai/suggestions.dart';
 class SuggestionService {
   new(
     this._ocr, {
-    List<Suggester> suggesters = const [],
+    List<Suggester> suggesters = const [HeuristicSuggester()],
     this.timeout = defaultTimeout,
   }) : _suggesters = List.unmodifiable(suggesters);
 
@@ -102,7 +103,7 @@ OcrResult concatenatePages(List<OcrResult> pages) {
   );
 }
 
-/// The app's [SuggestionService] (suggesters arrive in #41 and #45).
+/// The app's [SuggestionService] (heuristics; the local LLM joins in #45).
 final Provider<SuggestionService> suggestionServiceProvider =
     Provider<SuggestionService>(
       (ref) => SuggestionService(ref.watch(ocrEngineProvider)),
