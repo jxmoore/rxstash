@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rxstash/ai/ocr.dart';
 import 'package:rxstash/ai/ocr_mlkit.dart';
+import 'package:rxstash/ai/ocr_windows.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -20,9 +21,12 @@ void main() {
     expect(engineFor(TargetPlatform.android), isA<MlKitOcrEngine>());
   });
 
+  test('Windows uses Windows.Media.Ocr', () {
+    expect(engineFor(TargetPlatform.windows), isA<WindowsOcrEngine>());
+  });
+
   test('other platforms have no OCR', () {
     for (final p in [
-      TargetPlatform.windows,
       TargetPlatform.iOS,
       TargetPlatform.linux,
       TargetPlatform.macOS,

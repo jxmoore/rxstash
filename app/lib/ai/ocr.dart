@@ -52,8 +52,8 @@ abstract interface class OcrEngine {
   Future<OcrResult> recognize(String imagePath);
 }
 
-/// The platform's [OcrEngine]: ML Kit on Android (#39), [UnavailableOcrEngine]
-/// elsewhere. Override in tests.
+/// The platform's [OcrEngine]: ML Kit on Android (#39), Windows.Media.Ocr on
+/// Windows (#40), [UnavailableOcrEngine] elsewhere. Override in tests.
 final Provider<OcrEngine> ocrEngineProvider = Provider<OcrEngine>(
   createPlatformOcrEngine,
 );
