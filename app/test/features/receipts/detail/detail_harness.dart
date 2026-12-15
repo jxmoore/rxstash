@@ -12,7 +12,9 @@ import 'package:rxstash/data/local/image_store.dart';
 import 'package:rxstash/data/providers.dart';
 import 'package:rxstash/data/receipt_repository.dart';
 import 'package:rxstash/domain/receipt.dart';
+import 'package:rxstash/features/capture/capture_source.dart';
 import 'package:rxstash/features/receipts/detail/file_actions.dart';
+import 'package:rxstash/features/receipts/pages/pdf_preview.dart';
 
 import '../../../app/helpers.dart';
 import '../../../data/fixtures.dart';
@@ -59,6 +61,20 @@ class FakeFileActions implements FileActions {
   }
 }
 
+/// A [PdfPreviewLoader] that returns [preview] for every file.
+class FakePdfPreviewLoader implements PdfPreviewLoader {
+  new([this.preview = const PdfPreview()]);
+
+  final PdfPreview preview;
+  final List<String> loaded = [];
+
+  @override
+  Future<PdfPreview> load(String path) async {
+    loaded.add(path);
+    return preview;
+  }
+}
+
 /// Everything a detail/status widget test needs.
 class DetailHarness {
   new({
@@ -97,6 +113,8 @@ Future<DetailHarness> pumpDetail(
   List<Receipt> receiptsToSave = const [],
   String? location,
   bool writeFiles = true,
+  CaptureSource? captureSource,
+  PdfPreviewLoader? pdfLoader,
 }) async {
   tester.view
     ..devicePixelRatio = 1
@@ -133,6 +151,11 @@ Future<DetailHarness> pumpDetail(
         appDatabaseProvider.overrideWithValue(db),
         imageStoreProvider.overrideWith((ref) async => store),
         fileActionsProvider.overrideWithValue(fileActions),
+        pdfPreviewLoaderProvider.overrideWithValue(
+          pdfLoader ?? FakePdfPreviewLoader(),
+        ),
+        if (captureSource != null)
+          captureSourceProvider.overrideWithValue(captureSource),
       ],
       child: const RxStashApp(),
     ),
@@ -147,6 +170,25 @@ Future<DetailHarness> pumpDetail(
     store: store,
     fileActions: fileActions,
   );
+}
+
+/// Lets real I/O (files, isolates) run until [condition] holds.
+Future<void> pumpUntil(
+  WidgetTester tester,
+  bool Function() condition, {
+  String reason = 'condition',
+}) async {
+  for (var i = 0; i < 300; i++) {
+    if (condition()) {
+      await tester.pumpAndSettle();
+      return;
+    }
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 10)),
+    );
+    await tester.pump();
+  }
+  fail('Timed out waiting for $reason');
 }
 
 /// Scrolls [finder] into view and taps it.

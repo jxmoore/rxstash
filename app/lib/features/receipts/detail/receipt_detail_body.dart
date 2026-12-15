@@ -5,6 +5,10 @@ import 'package:rxstash/app/theme.dart';
 import 'package:rxstash/data/local/image_store.dart';
 import 'package:rxstash/data/providers.dart';
 import 'package:rxstash/domain/receipt.dart';
+import 'package:rxstash/features/capture/capture_source.dart';
+import 'package:rxstash/features/receipts/duplicates/duplicate_banner.dart';
+import 'package:rxstash/features/receipts/pages/page_strip.dart';
+import 'package:rxstash/features/receipts/pages/receipt_pages.dart';
 
 import '../status/status_sheet.dart';
 import 'attachment_actions.dart';
@@ -23,14 +27,76 @@ class ReceiptDetailBody extends ConsumerStatefulWidget {
 }
 
 class _ReceiptDetailBodyState extends ConsumerState<ReceiptDetailBody> {
-  int _selected = 0;
+  /// File name of the page shown; the first page if null or gone.
+  String? _selectedFile;
+
+  /// Pages are being added, removed or reordered.
+  bool _busy = false;
+
+  int get _selected {
+    final i = widget.receipt.attachments.indexWhere(
+      (a) => a.file == _selectedFile,
+    );
+    return i < 0 ? 0 : i;
+  }
+
+  void _select(int index) =>
+      setState(() => _selectedFile = widget.receipt.attachments[index].file);
+
+  Future<void> _run(Future<void> Function(ReceiptPages pages) action) async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      await action(await ReceiptPages.of(ref));
+    } on Object catch (e) {
+      debugPrint('Page change failed: $e');
+      if (mounted) showPagesMessage(context, 'Couldn’t change the pages.');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _add() async {
+    final files = await pickPages(context, ref.read(captureSourceProvider));
+    if (files.isNotEmpty && mounted) await _addFiles(files);
+  }
+
+  Future<void> _addFiles(List<CapturedFile> files) => _run((pages) async {
+    final added = await pages.addToReceipt(widget.receipt.id, files);
+    if (!mounted) return;
+    setState(() => _selectedFile = added.first.file);
+    showPagesMessage(
+      context,
+      added.length == 1 ? 'Page added' : '${added.length} pages added',
+    );
+  });
+
+  Future<void> _remove(Attachment attachment) async {
+    final number =
+        widget.receipt.attachments.indexWhere(
+          (a) => a.file == attachment.file,
+        ) +
+        1;
+    if (!await confirmRemovePage(context, number: number, saved: true)) {
+      return;
+    }
+    if (!mounted) return;
+    await _run(
+      (pages) => pages.removeFromReceipt(widget.receipt.id, attachment),
+    );
+  }
+
+  Future<void> _reorder(List<Attachment> ordered) => _run(
+    (pages) => pages.repository.reorderAttachments(widget.receipt.id, [
+      for (final a in ordered) a.file,
+    ]),
+  );
 
   @override
   Widget build(BuildContext context) {
     final receipt = widget.receipt;
     final theme = Theme.of(context);
     final attachments = receipt.attachments;
-    if (_selected >= attachments.length) _selected = 0;
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
@@ -41,9 +107,12 @@ class _ReceiptDetailBodyState extends ConsumerState<ReceiptDetailBody> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                if (attachments.isEmpty)
-                  const _NoAttachments()
-                else
+                DuplicateBanner(receipt: receipt),
+                if (attachments.isEmpty) ...[
+                  const _NoAttachments(),
+                  const SizedBox(height: 12),
+                  _strip(receipt),
+                ] else
                   _attachments(context, receipt),
                 const SizedBox(height: 24),
                 Text(receipt.description, style: theme.textTheme.titleLarge),
@@ -130,19 +199,23 @@ class _ReceiptDetailBodyState extends ConsumerState<ReceiptDetailBody> {
           for (final a in receipt.attachments)
             (attachment: a, file: store.fileFor(receipt.id, a)),
         ];
-        final selected = resolved[_selected];
+        final index = _selected;
+        final selected = resolved[index];
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             AttachmentViewer(
-              // A new viewer when the attachments change, so its page
-              // matches the reset selection.
+              // A new viewer when the attachments change, opened at the
+              // selected page.
               key: ValueKey(receipt.attachments.map((a) => a.file).join('/')),
               attachments: resolved,
-              onPageChanged: (i) => setState(() => _selected = i),
+              index: index,
+              onPageChanged: _select,
               onOpenPdf: (item) =>
                   openAttachment(context, ref.read(fileActionsProvider), item),
             ),
+            const SizedBox(height: 12),
+            _strip(receipt, selectedIndex: index),
             const SizedBox(height: 12),
             AttachmentActions(receipt: receipt, item: selected),
           ],
@@ -150,6 +223,18 @@ class _ReceiptDetailBodyState extends ConsumerState<ReceiptDetailBody> {
       },
     );
   }
+
+  Widget _strip(Receipt receipt, {int? selectedIndex}) => PageStrip(
+    receiptId: receipt.id,
+    attachments: receipt.attachments,
+    selectedIndex: selectedIndex,
+    enabled: !_busy,
+    onSelect: _select,
+    onAdd: _add,
+    onDrop: _addFiles,
+    onRemove: _remove,
+    onReorder: _reorder,
+  );
 }
 
 class _Field extends StatelessWidget {

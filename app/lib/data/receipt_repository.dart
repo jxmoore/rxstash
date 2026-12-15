@@ -28,6 +28,10 @@ abstract interface class ReceiptRepository {
   /// time and marking it dirty for sync.
   Future<void> save(Receipt receipt);
 
+  /// Saves every receipt in [receipts] like [save], in one transaction
+  /// (bulk actions, #34).
+  Future<void> saveAll(List<Receipt> receipts);
+
   /// Marks the receipt deleted (a tombstone that syncs) and dirty.
   Future<void> softDelete(String id);
 
@@ -178,6 +182,13 @@ class LocalReceiptRepository implements ReceiptRepository {
       });
     });
   }
+
+  @override
+  Future<void> saveAll(List<Receipt> receipts) => _db.transaction(() async {
+    for (final r in receipts) {
+      await save(r);
+    }
+  });
 
   @override
   Future<void> softDelete(String id) async {

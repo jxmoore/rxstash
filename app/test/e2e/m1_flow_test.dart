@@ -212,7 +212,13 @@ DateTime _firstOfThisMonth() {
 
 /// Picks the 1st of the month the open date picker shows.
 Future<void> _pickFirstOfMonth(_App app) async {
-  await app.tester.tap(find.text('1'));
+  // Inside the picker: the form's page strip also shows a "1".
+  await app.tester.tap(
+    find.descendant(
+      of: find.byType(DatePickerDialog),
+      matching: find.text('1'),
+    ),
+  );
   await app.tester.pumpAndSettle();
   await app.tester.tap(find.text('OK'));
   await app.tester.pumpAndSettle();

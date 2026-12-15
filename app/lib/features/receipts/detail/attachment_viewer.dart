@@ -1,15 +1,16 @@
 import 'dart:io';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rxstash/domain/receipt.dart';
+import 'package:rxstash/features/receipts/pages/page_strip.dart';
+import 'package:rxstash/features/receipts/pages/pdf_preview.dart';
+
+export 'package:rxstash/features/receipts/pages/page_strip.dart'
+    show isPdfAttachment;
 
 /// An attachment together with its file on disk.
 typedef ResolvedAttachment = ({Attachment attachment, File file});
-
-/// Whether [attachment] is a PDF (shown as a file tile, not an image).
-bool isPdfAttachment(Attachment attachment) =>
-    attachment.mime == 'application/pdf' ||
-    attachment.file.toLowerCase().endsWith('.pdf');
 
 /// Pages through a receipt's attachments. Images are zoomable and open full
 /// screen on tap; PDFs are a tile that calls [onOpenPdf].
@@ -18,9 +19,13 @@ class AttachmentViewer extends StatefulWidget {
     required this.attachments,
     required this.onPageChanged,
     required this.onOpenPdf,
+    this.index = 0,
     this.height = 360,
     super.key,
   });
+
+  /// The page to show. Changing it moves the viewer there.
+  final int index;
 
   final List<ResolvedAttachment> attachments;
 
@@ -37,9 +42,17 @@ class AttachmentViewer extends StatefulWidget {
 }
 
 class _AttachmentViewerState extends State<AttachmentViewer> {
-  final PageController _pages = PageController();
-  int _index = 0;
+  late final PageController _pages = PageController(initialPage: _index);
+  late int _index = widget.index.clamp(0, widget.attachments.length - 1);
   bool _zoomed = false;
+
+  @override
+  void didUpdateWidget(AttachmentViewer oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.index != oldWidget.index && widget.index != _index) {
+      _goTo(widget.index);
+    }
+  }
 
   @override
   void dispose() {
@@ -98,6 +111,7 @@ class _AttachmentViewerState extends State<AttachmentViewer> {
                   if (isPdfAttachment(item.attachment)) {
                     return PdfTile(
                       attachment: item.attachment,
+                      file: item.file,
                       onOpen: () => widget.onOpenPdf(item),
                     );
                   }
@@ -141,22 +155,12 @@ class _AttachmentViewerState extends State<AttachmentViewer> {
         if (count > 1)
           Padding(
             padding: const EdgeInsets.only(top: 8),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                for (var i = 0; i < count; i++)
-                  Container(
-                    width: 8,
-                    height: 8,
-                    margin: const EdgeInsets.symmetric(horizontal: 3),
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: i == _index
-                          ? colors.primary
-                          : colors.outlineVariant,
-                    ),
-                  ),
-              ],
+            child: Text(
+              'Page ${_index + 1} of $count',
+              key: const Key('page-label'),
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.labelLarge
+                  ?.copyWith(color: colors.onSurfaceVariant),
             ),
           ),
       ],
@@ -244,35 +248,72 @@ class _MissingImage extends StatelessWidget {
   }
 }
 
-/// A PDF attachment: icon, name and an Open button.
-class PdfTile extends StatelessWidget {
-  const new({required this.attachment, required this.onOpen, super.key});
+/// A PDF attachment: a rendered first page (or an icon), the file name,
+/// the page count when known, and an Open button.
+class PdfTile extends ConsumerWidget {
+  const new({
+    required this.attachment,
+    required this.onOpen,
+    this.file,
+    super.key,
+  });
 
   final Attachment attachment;
   final VoidCallback onOpen;
 
+  /// The stored PDF, for the preview; none shows just the icon.
+  final File? file;
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
+    final path = file?.path;
+    final preview = path == null
+        ? null
+        : ref.watch(pdfPreviewProvider(path)).value;
+    final png = preview?.thumbnailPng;
+    final pages = preview?.pageCount;
+    final icon = Icon(
+      Icons.picture_as_pdf_outlined,
+      size: 56,
+      color: theme.colorScheme.primary,
+    );
     return Center(
       child: Card(
-        margin: const EdgeInsets.all(24),
+        margin: const EdgeInsets.all(16),
         child: InkWell(
           onTap: onOpen,
           borderRadius: BorderRadius.circular(12),
           child: Padding(
-            padding: const EdgeInsets.all(24),
+            padding: const EdgeInsets.all(16),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(
-                  Icons.picture_as_pdf_outlined,
-                  size: 56,
-                  color: theme.colorScheme.primary,
-                ),
+                if (png != null)
+                  Flexible(
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(4),
+                      child: Image.memory(
+                        png,
+                        key: const Key('pdf-thumbnail'),
+                        fit: BoxFit.contain,
+                      ),
+                    ),
+                  )
+                else
+                  icon,
                 const SizedBox(height: 8),
                 Text(attachment.file, style: theme.textTheme.titleMedium),
-                Text(attachment.kind.label, style: theme.textTheme.bodySmall),
+                Text(
+                  [
+                    attachment.kind.label,
+                    if (pages == 1)
+                      '1 page'
+                    else if (pages != null)
+                      '$pages pages',
+                  ].join(' · '),
+                  style: theme.textTheme.bodySmall,
+                ),
                 const SizedBox(height: 12),
                 FilledButton.tonalIcon(
                   onPressed: onOpen,
