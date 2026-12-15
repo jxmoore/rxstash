@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:rxstash/features/capture/new_receipt_draft.dart';
 
 import '../features/capture/capture_screen.dart';
 import '../features/dashboard/dashboard_screen.dart';
@@ -57,7 +58,11 @@ GoRouter createAppRouter({String initialLocation = Routes.home}) {
                     routes: [
                       GoRoute(
                         path: 'new',
-                        builder: (context, state) => const ReceiptEditScreen(),
+                        builder: (context, state) => ReceiptEditScreen(
+                          draft: state.extra is NewReceiptDraft
+                              ? state.extra! as NewReceiptDraft
+                              : null,
+                        ),
                       ),
                       GoRoute(
                         path: ':${Routes.idParam}',
