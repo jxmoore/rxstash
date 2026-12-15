@@ -1,0 +1,7 @@
+{
+  "serviceDate": "2026-12-01",
+  "provider": "QuickCare Urgent Care",
+  "description": "Office visit, strep test",
+  "amountCents": 12500,
+  "categoryId": "medical"
+}

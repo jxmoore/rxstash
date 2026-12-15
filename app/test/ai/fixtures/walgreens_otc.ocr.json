@@ -1,0 +1,198 @@
+{
+  "imageWidth": 1000,
+  "imageHeight": 690,
+  "lines": [
+    {
+      "text": "Walgreens",
+      "left": 40.0,
+      "top": 20.0,
+      "width": 225.0,
+      "height": 50.0,
+      "confidence": 0.95
+    },
+    {
+      "text": "#05123 1500 W Lake St",
+      "left": 40.0,
+      "top": 82.0,
+      "width": 315.0,
+      "height": 30.0,
+      "confidence": 0.95
+    },
+    {
+      "text": "Chicago, IL 60612",
+      "left": 40.0,
+      "top": 124.0,
+      "width": 255.0,
+      "height": 30.0,
+      "confidence": 0.95
+    },
+    {
+      "text": "(312) 555-0142",
+      "left": 40.0,
+      "top": 166.0,
+      "width": 210.0,
+      "height": 30.0,
+      "confidence": 0.95
+    },
+    {
+      "text": "11/29/2026 3:45 PM",
+      "left": 40.0,
+      "top": 208.0,
+      "width": 270.0,
+      "height": 30.0,
+      "confidence": 0.95
+    },
+    {
+      "text": "IBUPROFEN 200MG 100CT",
+      "left": 40.0,
+      "top": 250.0,
+      "width": 315.0,
+      "height": 30.0,
+      "confidence": 0.95
+    },
+    {
+      "text": "9.99 F",
+      "left": 760.0,
+      "top": 250.0,
+      "width": 90.0,
+      "height": 30.0,
+      "confidence": 0.95
+    },
+    {
+      "text": "BAND-AID FLEX FABRIC 30CT",
+      "left": 40.0,
+      "top": 292.0,
+      "width": 375.0,
+      "height": 30.0,
+      "confidence": 0.95
+    },
+    {
+      "text": "5.49 F",
+      "left": 760.0,
+      "top": 292.0,
+      "width": 90.0,
+      "height": 30.0,
+      "confidence": 0.95
+    },
+    {
+      "text": "SUNSCREEN SPF 50",
+      "left": 40.0,
+      "top": 334.0,
+      "width": 240.0,
+      "height": 30.0,
+      "confidence": 0.95
+    },
+    {
+      "text": "11.99 F",
+      "left": 750.0,
+      "top": 334.0,
+      "width": 105.0,
+      "height": 30.0,
+      "confidence": 0.95
+    },
+    {
+      "text": "SUBTOTAL",
+      "left": 40.0,
+      "top": 376.0,
+      "width": 120.0,
+      "height": 30.0,
+      "confidence": 0.95
+    },
+    {
+      "text": "27.47",
+      "left": 760.0,
+      "top": 376.0,
+      "width": 75.0,
+      "height": 30.0,
+      "confidence": 0.95
+    },
+    {
+      "text": "TAX",
+      "left": 40.0,
+      "top": 418.0,
+      "width": 45.0,
+      "height": 30.0,
+      "confidence": 0.95
+    },
+    {
+      "text": "0.00",
+      "left": 770.0,
+      "top": 418.0,
+      "width": 60.0,
+      "height": 30.0,
+      "confidence": 0.95
+    },
+    {
+      "text": "TOTAL",
+      "left": 40.0,
+      "top": 460.0,
+      "width": 75.0,
+      "height": 30.0,
+      "confidence": 0.95
+    },
+    {
+      "text": "27.47",
+      "left": 760.0,
+      "top": 460.0,
+      "width": 75.0,
+      "height": 30.0,
+      "confidence": 0.95
+    },
+    {
+      "text": "DEBIT",
+      "left": 40.0,
+      "top": 502.0,
+      "width": 75.0,
+      "height": 30.0,
+      "confidence": 0.95
+    },
+    {
+      "text": "27.47",
+      "left": 760.0,
+      "top": 502.0,
+      "width": 75.0,
+      "height": 30.0,
+      "confidence": 0.95
+    },
+    {
+      "text": "CHANGE",
+      "left": 40.0,
+      "top": 544.0,
+      "width": 90.0,
+      "height": 30.0,
+      "confidence": 0.95
+    },
+    {
+      "text": "0.00",
+      "left": 770.0,
+      "top": 544.0,
+      "width": 60.0,
+      "height": 30.0,
+      "confidence": 0.95
+    },
+    {
+      "text": "HSA/FSA ELIGIBLE ITEMS",
+      "left": 40.0,
+      "top": 586.0,
+      "width": 330.0,
+      "height": 30.0,
+      "confidence": 0.95
+    },
+    {
+      "text": "27.47",
+      "left": 760.0,
+      "top": 586.0,
+      "width": 75.0,
+      "height": 30.0,
+      "confidence": 0.95
+    },
+    {
+      "text": "THANK YOU FOR SHOPPING AT WALGREENS",
+      "left": 40.0,
+      "top": 628.0,
+      "width": 525.0,
+      "height": 30.0,
+      "confidence": 0.95
+    }
+  ]
+}
