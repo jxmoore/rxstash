@@ -51,6 +51,14 @@ android {
         }
     }
 
+    // Android lint crashes on some plugins' Javadoc during release builds
+    // (NoSuchMethodError in JavaDocParser). Our Dart code is checked by
+    // flutter analyze instead.
+    lint {
+        checkReleaseBuilds = false
+        abortOnError = false
+    }
+
     buildTypes {
         release {
             signingConfig = if (keystorePropertiesFile.exists()) {
