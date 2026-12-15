@@ -505,19 +505,19 @@ class _PacketSectionState extends ConsumerState<_PacketSection> {
                     ),
                   ],
                 ),
-                Text(
-                  file == null
-                      ? 'A cover summary followed by every receipt image, '
-                            'ready to upload to your HSA.'
-                      : packetShareName(widget.batch),
-                  style: theme.textTheme.bodyMedium,
-                ),
+                Text(switch ((file, widget.batch.status)) {
+                  (null, BatchStatus.reimbursed) =>
+                    'No packet was generated for this batch.',
+                  (null, _) =>
+                    'A cover summary followed by every receipt image, '
+                        'ready to upload to your HSA.',
+                  _ => packetShareName(widget.batch),
+                }, style: theme.textTheme.bodyMedium),
                 Wrap(
                   spacing: 8,
                   runSpacing: 8,
                   children: [
-                    if (widget.batch.status != BatchStatus.reimbursed ||
-                        file == null)
+                    if (widget.batch.status != BatchStatus.reimbursed)
                       FilledButton.tonalIcon(
                         key: const ValueKey('packet-generate'),
                         onPressed: widget.canGenerate
