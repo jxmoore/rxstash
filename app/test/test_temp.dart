@@ -9,3 +9,6 @@ void deleteTempDir(Directory dir) {
     // Locked on Windows; ignore.
   }
 }
+
+/// Creates a fresh temp directory with [prefix].
+Directory tempDir(String prefix) => Directory.systemTemp.createTempSync(prefix);
