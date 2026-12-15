@@ -4,6 +4,7 @@ import 'package:drift/drift.dart';
 import 'package:rxstash/domain/enums.dart';
 import 'package:rxstash/domain/json_converters.dart';
 import 'package:rxstash/domain/receipt.dart';
+import 'package:rxstash/domain/reimbursement_batch.dart';
 
 /// Stores a date (no time) as `yyyy-MM-dd` text, same as receipt.json.
 ///
@@ -53,6 +54,12 @@ const Map<ReimbursementStatus, String> reimbursementStatusCodes = {
   ReimbursementStatus.submitted: 'submitted',
   ReimbursementStatus.reimbursed: 'reimbursed',
   ReimbursementStatus.paidWithHsa: 'paid_with_hsa',
+};
+
+const Map<BatchStatus, String> batchStatusCodes = {
+  BatchStatus.draft: 'draft',
+  BatchStatus.submitted: 'submitted',
+  BatchStatus.reimbursed: 'reimbursed',
 };
 
 const Map<AttachmentKind, String> attachmentKindCodes = {

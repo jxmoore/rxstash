@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:rxstash/data/batch_repository.dart';
 import 'package:rxstash/data/category_repository.dart';
 import 'package:rxstash/data/local/database.dart';
 import 'package:rxstash/data/receipt_repository.dart';
@@ -39,4 +40,10 @@ final Provider<CategoryLookup> categoryLookupProvider =
       (ref) => CategoryLookup(
         ref.watch(categoriesProvider).value ?? defaultCategories,
       ),
+    );
+
+/// Reimbursement batches (#54).
+final Provider<BatchRepository> batchRepositoryProvider =
+    Provider<BatchRepository>(
+      (ref) => LocalBatchRepository(ref.watch(appDatabaseProvider)),
     );
