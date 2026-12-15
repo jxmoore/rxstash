@@ -11,6 +11,7 @@ import 'package:rxstash/data/local/image_store.dart';
 import 'package:rxstash/data/providers.dart';
 
 import '../data/fixtures.dart';
+import '../test_temp.dart';
 
 const phoneSize = Size(400, 800);
 const desktopSize = Size(1400, 900);
@@ -37,7 +38,7 @@ Future<GoRouter> pumpApp(
   final temp = Directory.systemTemp.createTempSync('rxstash_app_');
   addTearDown(() async {
     await closeDatabase(tester, db);
-    if (temp.existsSync()) temp.deleteSync(recursive: true);
+    deleteTempDir(temp);
   });
 
   await tester.pumpWidget(

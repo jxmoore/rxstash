@@ -16,6 +16,7 @@ import 'package:rxstash/features/receipts/detail/file_actions.dart';
 
 import '../../../app/helpers.dart';
 import '../../../data/fixtures.dart';
+import '../../../test_temp.dart';
 
 /// Records what the detail screen asked the platform to do.
 class FakeFileActions implements FileActions {
@@ -104,7 +105,7 @@ Future<DetailHarness> pumpDetail(
 
   final temp = Directory.systemTemp.createTempSync('rxstash_detail_');
   addTearDown(() {
-    if (temp.existsSync()) temp.deleteSync(recursive: true);
+    deleteTempDir(temp);
   });
   final store = ImageStore(temp);
 

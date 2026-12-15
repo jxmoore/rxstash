@@ -8,7 +8,7 @@ import 'package:rxstash/domain/enums.dart';
 import 'package:rxstash/domain/receipt.dart';
 import 'package:rxstash/domain/receipt_validation.dart';
 
-import 'money_parsing.dart';
+import '../edit/money_input.dart';
 
 /// Shows the "change status / mark reimbursed" sheet for [receipt] (#18):
 /// a bottom sheet on phones, a dialog on wide windows.
@@ -118,7 +118,7 @@ class _StatusSheetState extends ConsumerState<StatusSheet> {
         receipt.reimbursedDate ??
         (today.isBefore(_serviceDate) ? _serviceDate : today);
     _amount = TextEditingController(
-      text: centsToDollarsText(
+      text: formatCentsForInput(
         receipt.reimbursedAmountCents ?? receipt.amountCents,
       ),
     );

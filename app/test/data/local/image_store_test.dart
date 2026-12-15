@@ -9,6 +9,8 @@ import 'package:path/path.dart' as p;
 import 'package:rxstash/data/local/image_store.dart';
 import 'package:rxstash/domain/enums.dart';
 
+import '../../test_temp.dart';
+
 const _id = '01JF3K0000000000000000000A';
 
 Uint8List jpeg(int width, int height) {
@@ -36,7 +38,7 @@ void main() {
   });
 
   tearDown(() {
-    if (temp.existsSync()) temp.deleteSync(recursive: true);
+    deleteTempDir(temp);
   });
 
   img.Image readStored(String name) =>

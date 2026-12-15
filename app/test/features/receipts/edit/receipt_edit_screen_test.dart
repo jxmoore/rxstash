@@ -19,6 +19,7 @@ import 'package:rxstash/features/receipts/edit/receipt_form_values.dart';
 
 import '../../../app/helpers.dart';
 import '../../../data/fixtures.dart';
+import '../../../test_temp.dart';
 
 const _draftId = '01JF3K0000000000000000DRFT';
 const _draftAttachments = [
@@ -64,7 +65,7 @@ class _Harness {
       container.dispose();
       router.dispose();
       await tester.runAsync(db.close);
-      if (temp.existsSync()) temp.deleteSync(recursive: true);
+      deleteTempDir(temp);
     });
 
     await tester.pumpWidget(
