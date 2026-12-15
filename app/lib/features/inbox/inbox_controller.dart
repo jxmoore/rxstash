@@ -71,7 +71,22 @@ class InboxController extends Notifier<List<InboxItem>> {
     if (_inFlight.contains(sha) || _isPending(sha)) return null;
     _inFlight.add(sha);
     try {
-      if (await _registry.isKnown(sha)) return null;
+      if (await _isHandled(sha)) {
+        // A shared copy whose receipt was saved: the copy is no longer
+        // needed. Watched-folder files are never touched.
+        if (source == ImportSource.share) {
+          await _deleteSharedCopies([
+            InboxItem(
+              path: file.path,
+              source: source,
+              size: stat.size,
+              modified: stat.modified,
+              sha256: sha,
+            ),
+          ]);
+        }
+        return null;
+      }
       if (!ref.mounted || _isPending(sha)) return null;
       final item = InboxItem(
         path: file.path,
@@ -131,7 +146,7 @@ class InboxController extends Notifier<List<InboxItem>> {
       try {
         if (!src.existsSync()) continue;
         final sha = await sha256OfFile(src);
-        if (_isPending(sha) || await _registry.isKnown(sha)) continue;
+        if (_isPending(sha) || await _isHandled(sha)) continue;
         final name = _sharedName(shared);
         if (name == null) continue;
         final dest = File(p.join(dir.path, '${sha.substring(0, 12)}_$name'));
@@ -195,8 +210,9 @@ class InboxController extends Notifier<List<InboxItem>> {
         receiptId: receiptId,
       );
     }
+    // Shared copies are kept until the receipt is saved: if the form is
+    // cancelled the file comes back to the Inbox on the next scan.
     _remove(items);
-    await _deleteSharedCopies(items);
     return NewReceiptDraft(receiptId: receiptId, attachments: attachments);
   }
 
@@ -226,6 +242,21 @@ class InboxController extends Notifier<List<InboxItem>> {
       );
     }
     await _deleteSharedCopies(items);
+  }
+
+  /// Whether the registry says [sha] needs no more attention: dismissed,
+  /// or imported into a receipt that was saved. A file whose receipt form
+  /// was cancelled (no receipt with that id) is offered again.
+  Future<bool> _isHandled(String sha) async {
+    final record = await _registry.get(sha);
+    if (record == null) return false;
+    if (record.dismissed) return true;
+    final receiptId = record.receiptId;
+    if (receiptId == null) return true;
+    final receipt = await ref
+        .read(receiptRepositoryProvider)
+        .getReceipt(receiptId);
+    return receipt != null;
   }
 
   void _remove(List<InboxItem> items) {

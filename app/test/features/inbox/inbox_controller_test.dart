@@ -10,6 +10,7 @@ import 'package:rxstash/features/inbox/inbox_controller.dart';
 import 'package:rxstash/features/inbox/inbox_item.dart';
 import 'package:rxstash/features/inbox/incoming_share_source.dart';
 
+import '../../data/fixtures.dart';
 import 'inbox_test_utils.dart';
 
 void main() {
@@ -102,8 +103,9 @@ void main() {
       expect(items(), hasLength(1));
     });
 
-    test('offer skips files the registry knows', () async {
+    test('offer skips files already imported into a saved receipt', () async {
       final file = writeFile(fx.watched, 'old.pdf', pdfBytes('old'));
+      await container.read(receiptRepositoryProvider).save(receipt('r1'));
       await container
           .read(importRegistryProvider)
           .record(
@@ -114,6 +116,19 @@ void main() {
           );
       expect(await inbox.offer(file, ImportSource.watched), isNull);
       expect(items(), isEmpty);
+    });
+
+    test('offer brings back a file whose receipt was never saved', () async {
+      final file = writeFile(fx.watched, 'cancelled.pdf', pdfBytes('c'));
+      await container
+          .read(importRegistryProvider)
+          .record(
+            sha256: await sha256OfFile(file),
+            originalPath: file.path,
+            source: ImportSource.watched,
+            receiptId: 'never-saved',
+          );
+      expect(await inbox.offer(file, ImportSource.watched), isNotNull);
     });
 
     test('offer skips empty and unsupported files', () async {
@@ -197,13 +212,23 @@ void main() {
       // The watched-folder original is left alone.
       expect(file.existsSync(), isTrue);
 
-      // A rescan doesn't offer it again.
-      final again = await inbox.scanFolder(
+      // Until the form is saved, a rescan offers it again (the form may
+      // have been cancelled).
+      Future<List<InboxItem>> rescan() => inbox.scanFolder(
         fx.watched,
         recursive: false,
         source: ImportSource.watched,
       );
-      expect(again, isEmpty);
+      expect(await rescan(), hasLength(1));
+      inbox.hide(items());
+
+      // Once the receipt is saved, it isn't offered again.
+      await container
+          .read(receiptRepositoryProvider)
+          .save(receipt(draft.receiptId));
+      container.invalidate(inboxProvider);
+      inbox = container.read(inboxProvider.notifier);
+      expect(await rescan(), isEmpty);
     });
 
     test('createReceipt from several files makes one receipt with pages in '
@@ -344,6 +369,16 @@ void main() {
       expect(File(added.first.path).existsSync(), isFalse);
       final draft = await inbox.createReceipt([added.last]);
       expect(draft.attachments.single.mime, 'application/pdf');
+      // Kept until the receipt is saved, in case the form is cancelled;
+      // the next scan after saving cleans it up.
+      expect(File(added.last.path).existsSync(), isTrue);
+      await container
+          .read(receiptRepositoryProvider)
+          .save(receipt(draft.receiptId));
+      expect(
+        await inbox.offer(File(added.last.path), ImportSource.share),
+        isNull,
+      );
       expect(File(added.last.path).existsSync(), isFalse);
       // The sender's file is untouched.
       expect(shared.existsSync(), isTrue);
