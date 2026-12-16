@@ -54,6 +54,25 @@ Future<Harness> pumpSettings(
   return harness;
 }
 
+/// Pumps until the saved watched-folder settings satisfy [done] (up to
+/// about 5 seconds), and returns the last value read.
+Future<WatchedFolderSettings?> waitForSaved(
+  WidgetTester tester,
+  AppSettingsStore store,
+  bool Function(WatchedFolderSettings) done,
+) async {
+  WatchedFolderSettings? value;
+  for (var i = 0; i < 100; i++) {
+    value = await tester.runAsync(store.readWatchedFolder);
+    if (value != null && done(value)) break;
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 50)),
+    );
+    await tester.pump();
+  }
+  return value;
+}
+
 /// Lets real file IO finish, then rebuilds.
 Future<void> settle(WidgetTester tester) async {
   for (var i = 0; i < 10; i++) {
@@ -112,17 +131,14 @@ void main() {
     await tester.tap(find.text('Watch this folder'));
     await settle(tester);
 
-    // The saves are real file writes; on slow machines (CI) they can land
-    // after settle(), so wait for the final state, up to a few seconds.
-    final saved = await tester.runAsync(() async {
-      var value = await h.store.readWatchedFolder();
-      for (var i = 0; i < 100; i++) {
-        if (value.includeSubfolders && !value.enabled) break;
-        await Future<void>.delayed(const Duration(milliseconds: 50));
-        value = await h.store.readWatchedFolder();
-      }
-      return value;
-    });
+    // The saves are real file writes started in the test's fake-async zone:
+    // they only advance while the test pumps. Slow disks (CI) can need more
+    // rounds than settle() gives, so keep pumping until the file catches up.
+    final saved = await waitForSaved(
+      tester,
+      h.store,
+      (s) => s.includeSubfolders && !s.enabled,
+    );
     expect(saved!.includeSubfolders, isTrue);
     expect(saved.enabled, isFalse);
     expect(switchTile(tester, 'Include subfolders').value, isTrue);
