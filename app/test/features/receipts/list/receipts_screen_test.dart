@@ -2,9 +2,11 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:rxstash/app/category_icons.dart';
 import 'package:rxstash/app/router.dart';
 import 'package:rxstash/data/receipt_filter.dart';
 import 'package:rxstash/data/receipt_repository.dart';
+import 'package:rxstash/domain/category.dart';
 import 'package:rxstash/domain/enums.dart';
 import 'package:rxstash/domain/receipt.dart';
 import 'package:rxstash/features/receipts/list/receipt_list_tile.dart';
@@ -24,7 +26,7 @@ final List<Receipt> _seed = [
     'b',
     provider: 'Bright Smiles Dental',
     description: 'Cleaning',
-    category: ReceiptCategory.dental,
+    category: CategoryIds.dental,
     amountCents: 2000,
     status: ReimbursementStatus.submitted,
     serviceDate: DateTime.utc(2026, 5),
@@ -34,7 +36,7 @@ final List<Receipt> _seed = [
     'c',
     provider: 'City Eye Care',
     description: 'Glasses',
-    category: ReceiptCategory.vision,
+    category: CategoryIds.vision,
     amountCents: 3000,
     status: ReimbursementStatus.reimbursed,
     serviceDate: DateTime.utc(2025, 8),
@@ -116,7 +118,7 @@ void main() {
     expect(
       find.descendant(
         of: row('b'),
-        matching: find.byIcon(categoryIcon(ReceiptCategory.dental)),
+        matching: find.byIcon(categoryIcon('health_and_safety')),
       ),
       findsOneWidget,
     );

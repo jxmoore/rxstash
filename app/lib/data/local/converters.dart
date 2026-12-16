@@ -2,8 +2,10 @@ import 'dart:convert';
 
 import 'package:drift/drift.dart';
 import 'package:rxstash/domain/enums.dart';
+import 'package:rxstash/domain/imported_file.dart';
 import 'package:rxstash/domain/json_converters.dart';
 import 'package:rxstash/domain/receipt.dart';
+import 'package:rxstash/domain/reimbursement_batch.dart';
 
 /// Stores a date (no time) as `yyyy-MM-dd` text, same as receipt.json.
 ///
@@ -40,16 +42,6 @@ class JsonEnumConverter<T extends Enum> extends TypeConverter<T, String> {
   String toSql(T value) => codes[value]!;
 }
 
-const Map<ReceiptCategory, String> receiptCategoryCodes = {
-  ReceiptCategory.medical: 'medical',
-  ReceiptCategory.dental: 'dental',
-  ReceiptCategory.vision: 'vision',
-  ReceiptCategory.pharmacy: 'pharmacy',
-  ReceiptCategory.otc: 'otc',
-  ReceiptCategory.mentalHealth: 'mental_health',
-  ReceiptCategory.other: 'other',
-};
-
 const Map<PaymentMethod, String> paymentMethodCodes = {
   PaymentMethod.hsaCard: 'hsa_card',
   PaymentMethod.personalCard: 'personal_card',
@@ -63,6 +55,18 @@ const Map<ReimbursementStatus, String> reimbursementStatusCodes = {
   ReimbursementStatus.submitted: 'submitted',
   ReimbursementStatus.reimbursed: 'reimbursed',
   ReimbursementStatus.paidWithHsa: 'paid_with_hsa',
+};
+
+const Map<BatchStatus, String> batchStatusCodes = {
+  BatchStatus.draft: 'draft',
+  BatchStatus.submitted: 'submitted',
+  BatchStatus.reimbursed: 'reimbursed',
+};
+
+const Map<ImportSource, String> importSourceCodes = {
+  ImportSource.share: 'share',
+  ImportSource.watched: 'watched',
+  ImportSource.manual: 'manual',
 };
 
 const Map<AttachmentKind, String> attachmentKindCodes = {

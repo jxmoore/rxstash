@@ -1,0 +1,118 @@
+{
+  "imageWidth": 1000,
+  "imageHeight": 564,
+  "lines": [
+    {
+      "text": "Blue Shield of Example",
+      "left": 40.0,
+      "top": 20.0,
+      "width": 550.0,
+      "height": 50.0,
+      "confidence": 0.95
+    },
+    {
+      "text": "EXPLANATION OF BENEFITS",
+      "left": 40.0,
+      "top": 82.0,
+      "width": 345.0,
+      "height": 30.0,
+      "confidence": 0.95
+    },
+    {
+      "text": "THIS IS NOT A BILL",
+      "left": 40.0,
+      "top": 124.0,
+      "width": 270.0,
+      "height": 30.0,
+      "confidence": 0.95
+    },
+    {
+      "text": "Statement Date: 11/20/2026",
+      "left": 40.0,
+      "top": 166.0,
+      "width": 390.0,
+      "height": 30.0,
+      "confidence": 0.95
+    },
+    {
+      "text": "Member: John Doe",
+      "left": 40.0,
+      "top": 208.0,
+      "width": 240.0,
+      "height": 30.0,
+      "confidence": 0.95
+    },
+    {
+      "text": "Member ID: XYZ123456789",
+      "left": 500.0,
+      "top": 208.0,
+      "width": 345.0,
+      "height": 30.0,
+      "confidence": 0.95
+    },
+    {
+      "text": "Claim #: 2026-555-0001",
+      "left": 40.0,
+      "top": 250.0,
+      "width": 330.0,
+      "height": 30.0,
+      "confidence": 0.95
+    },
+    {
+      "text": "Provider: Riverside Medical Group",
+      "left": 40.0,
+      "top": 292.0,
+      "width": 495.0,
+      "height": 30.0,
+      "confidence": 0.95
+    },
+    {
+      "text": "Service   Date of Service   Amount Billed   Plan Discount   Plan Paid   Your Responsibility",
+      "left": 40.0,
+      "top": 334.0,
+      "width": 1365.0,
+      "height": 30.0,
+      "confidence": 0.95
+    },
+    {
+      "text": "Office visit   10/02/2026   $250.00   $80.00   $125.00   $45.00",
+      "left": 40.0,
+      "top": 376.0,
+      "width": 945.0,
+      "height": 30.0,
+      "confidence": 0.95
+    },
+    {
+      "text": "Lab work   10/02/2026   $90.00   $40.00   $50.00   $0.00",
+      "left": 40.0,
+      "top": 418.0,
+      "width": 840.0,
+      "height": 30.0,
+      "confidence": 0.95
+    },
+    {
+      "text": "Total   $340.00   $120.00   $175.00   $45.00",
+      "left": 40.0,
+      "top": 460.0,
+      "width": 660.0,
+      "height": 30.0,
+      "confidence": 0.95
+    },
+    {
+      "text": "Total Patient Responsibility:",
+      "left": 40.0,
+      "top": 502.0,
+      "width": 435.0,
+      "height": 30.0,
+      "confidence": 0.95
+    },
+    {
+      "text": "$45.00",
+      "left": 760.0,
+      "top": 502.0,
+      "width": 90.0,
+      "height": 30.0,
+      "confidence": 0.95
+    }
+  ]
+}

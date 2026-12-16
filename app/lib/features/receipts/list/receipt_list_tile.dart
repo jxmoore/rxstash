@@ -1,26 +1,42 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:rxstash/app/category_icons.dart';
 import 'package:rxstash/app/theme.dart';
 import 'package:rxstash/data/local/image_store.dart';
+import 'package:rxstash/data/providers.dart';
 import 'package:rxstash/domain/enums.dart';
 import 'package:rxstash/domain/receipt.dart';
 
 /// One row of the receipt list: thumbnail, provider, description, date,
 /// amount and status. Unreimbursed amounts are emphasized.
+///
+/// For multi-select (#34), [checked] non-null shows a checkbox in place of
+/// the thumbnail; [checkboxOnHover] shows one while the mouse is over the
+/// thumbnail (desktop).
 class ReceiptListTile extends StatelessWidget {
   const new({
     required this.receipt,
     required this.onTap,
     this.selected = false,
+    this.checked,
+    this.checkboxOnHover = false,
+    this.onCheckedChanged,
+    this.onLongPress,
     super.key,
   });
 
   final Receipt receipt;
   final VoidCallback onTap;
 
-  /// Highlights the row (the receipt open in the detail pane).
+  /// Highlights the row (the receipt open in the detail pane, or checked).
   final bool selected;
+
+  /// Whether the row is checked; null hides the checkbox.
+  final bool? checked;
+  final bool checkboxOnHover;
+  final VoidCallback? onCheckedChanged;
+  final VoidCallback? onLongPress;
 
   static final DateFormat _dateFormat = DateFormat.yMMMd();
 
@@ -41,7 +57,13 @@ class ReceiptListTile extends StatelessWidget {
       selectedTileColor: scheme.secondaryContainer,
       selectedColor: scheme.onSecondaryContainer,
       onTap: onTap,
-      leading: ReceiptThumbnail(receipt: receipt),
+      onLongPress: onLongPress,
+      leading: _SelectableThumbnail(
+        receipt: receipt,
+        checked: checked,
+        checkboxOnHover: checkboxOnHover,
+        onChanged: onCheckedChanged,
+      ),
       title: Text(
         receipt.provider.isEmpty ? 'Unknown provider' : receipt.provider,
         maxLines: 1,
@@ -65,6 +87,54 @@ class ReceiptListTile extends StatelessWidget {
           StatusChip(status: receipt.status),
         ],
       ),
+    );
+  }
+}
+
+/// The thumbnail, or a checkbox when selecting.
+class _SelectableThumbnail extends StatefulWidget {
+  const new({
+    required this.receipt,
+    required this.checked,
+    required this.checkboxOnHover,
+    required this.onChanged,
+  });
+
+  final Receipt receipt;
+  final bool? checked;
+  final bool checkboxOnHover;
+  final VoidCallback? onChanged;
+
+  @override
+  State<_SelectableThumbnail> createState() => _SelectableThumbnailState();
+}
+
+class _SelectableThumbnailState extends State<_SelectableThumbnail> {
+  bool _hovering = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final showBox =
+        widget.checked != null || (widget.checkboxOnHover && _hovering);
+    final child = showBox
+        ? SizedBox.square(
+            dimension: ReceiptThumbnail.size,
+            child: Center(
+              child: Checkbox(
+                key: ValueKey('select-${widget.receipt.id}'),
+                value: widget.checked ?? false,
+                onChanged: widget.onChanged == null
+                    ? null
+                    : (_) => widget.onChanged!(),
+              ),
+            ),
+          )
+        : ReceiptThumbnail(receipt: widget.receipt);
+    if (!widget.checkboxOnHover) return child;
+    return MouseRegion(
+      onEnter: (_) => setState(() => _hovering = true),
+      onExit: (_) => setState(() => _hovering = false),
+      child: child,
     );
   }
 }
@@ -134,7 +204,9 @@ class ReceiptThumbnail extends ConsumerWidget {
       color: scheme.surfaceContainerHighest,
       child: Center(
         child: Icon(
-          categoryIcon(receipt.category),
+          categoryDefIcon(
+            ref.watch(categoryLookupProvider).byId(receipt.category),
+          ),
           color: scheme.onSurfaceVariant,
         ),
       ),
@@ -156,14 +228,3 @@ class ReceiptThumbnail extends ConsumerWidget {
     );
   }
 }
-
-/// Icon for a [ReceiptCategory].
-IconData categoryIcon(ReceiptCategory category) => switch (category) {
-  ReceiptCategory.medical => Icons.medical_services_outlined,
-  ReceiptCategory.dental => Icons.health_and_safety_outlined,
-  ReceiptCategory.vision => Icons.visibility_outlined,
-  ReceiptCategory.pharmacy => Icons.local_pharmacy_outlined,
-  ReceiptCategory.otc => Icons.medication_outlined,
-  ReceiptCategory.mentalHealth => Icons.psychology_outlined,
-  ReceiptCategory.other => Icons.receipt_long_outlined,
-};

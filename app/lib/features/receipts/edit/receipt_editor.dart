@@ -4,19 +4,23 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rxstash/app/breakpoints.dart';
 import 'package:rxstash/app/routes.dart';
+import 'package:rxstash/data/duplicate_matcher.dart';
 import 'package:rxstash/data/local/image_store.dart';
 import 'package:rxstash/data/providers.dart';
 import 'package:rxstash/domain/enums.dart';
 import 'package:rxstash/domain/receipt.dart';
 import 'package:rxstash/domain/receipt_validation.dart';
+import 'package:rxstash/features/capture/capture_source.dart';
 import 'package:rxstash/features/capture/new_receipt_draft.dart';
-import 'package:rxstash/features/receipts/edit/attachment_strip.dart';
+import 'package:rxstash/features/receipts/duplicates/duplicate_dialog.dart';
 import 'package:rxstash/features/receipts/edit/money_input.dart';
 import 'package:rxstash/features/receipts/edit/receipt_form_values.dart';
 import 'package:rxstash/features/receipts/edit/service_date_field.dart';
 import 'package:rxstash/features/receipts/edit/suggestion_list.dart';
 import 'package:rxstash/features/receipts/edit/suggestions.dart';
 import 'package:rxstash/features/receipts/edit/tag_field.dart';
+import 'package:rxstash/features/receipts/pages/page_strip.dart';
+import 'package:rxstash/features/receipts/pages/receipt_pages.dart';
 
 /// Widest the form gets on large windows.
 const double maxFormWidth = 720;
@@ -47,7 +51,7 @@ class _ReceiptEditorState extends ConsumerState<ReceiptEditor> {
   late final ReceiptFormValues _initial;
 
   late DateTime _serviceDate;
-  late ReceiptCategory _category;
+  late String _category;
   late PaymentMethod _paymentMethod;
   late List<String> _tags;
   late final TextEditingController _provider;
@@ -68,6 +72,25 @@ class _ReceiptEditorState extends ConsumerState<ReceiptEditor> {
   /// Set once saved or discarded, so leaving needs no confirmation.
   bool _done = false;
 
+  /// The receipt's pages. For a saved receipt, page changes are written
+  /// at once (like on the detail screen); for a new one they are kept
+  /// here and saved with the receipt.
+  late List<Attachment> _attachments;
+
+  /// A new receipt whose files are already in the store (from a draft or
+  /// added here), to delete if it is discarded.
+  late bool _ownsFiles = widget.isNew && widget.draft != null;
+
+  /// Pages are being added, removed or reordered.
+  bool _pagesBusy = false;
+
+  /// The duplicate check before saving is running.
+  bool _checkingDuplicates = false;
+
+  /// Receipts already shown as possible duplicates (after capture), so
+  /// saving doesn't ask about them again.
+  final Set<String> _acknowledgedDuplicates = {};
+
   @override
   void initState() {
     super.initState();
@@ -84,6 +107,60 @@ class _ReceiptEditorState extends ConsumerState<ReceiptEditor> {
     _amount = _textController(_initial.amountText, amountField);
     _notes = _textController(_initial.notes, null);
     _amountFocus.addListener(_reformatAmount);
+    _attachments =
+        original?.attachments ?? widget.draft?.attachments ?? const [];
+    if (widget.isNew && _attachments.any((a) => a.phash != null)) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _checkCapture());
+    }
+  }
+
+  /// Right after capture, warns about receipts with a near-identical
+  /// image (the other fields aren't filled in yet).
+  Future<void> _checkCapture() async {
+    if (!mounted) return;
+    final probe = _values.toNewReceipt(
+      id: _id,
+      now: DateTime.now().toUtc(),
+      attachments: _attachments,
+    );
+    final matches = await _findDuplicates(probe);
+    if (matches.isEmpty || !mounted || _done) return;
+    final choice = await showDuplicateDialog(
+      context,
+      matches,
+      continueLabel: 'Continue',
+      showCancel: false,
+    );
+    if (!mounted) return;
+    _acknowledgedDuplicates.addAll(matches.map((m) => m.receipt.id));
+    if (choice case OpenExisting(:final receiptId)) {
+      await _openExisting(receiptId);
+    }
+  }
+
+  Future<List<DuplicateMatch>> _findDuplicates(Receipt candidate) async {
+    try {
+      return await ref
+          .read(receiptRepositoryProvider)
+          .findDuplicateCandidates(candidate);
+    } on Object catch (e) {
+      debugPrint('Duplicate check failed: $e');
+      return const [];
+    }
+  }
+
+  /// Discards this new receipt (and its files) and opens [receiptId].
+  Future<void> _openExisting(String receiptId) async {
+    setState(() => _done = true);
+    final store = _ownsFiles ? await ref.read(imageStoreProvider.future) : null;
+    if (mounted) context.go(Routes.receiptDetail(receiptId));
+    await store?.deleteReceiptFiles(_id);
+  }
+
+  Future<void> _deleteOwnFiles() async {
+    if (!_ownsFiles) return;
+    final store = await ref.read(imageStoreProvider.future);
+    await store.deleteReceiptFiles(_id);
   }
 
   TextEditingController _textController(String text, String? field) {
@@ -122,7 +199,7 @@ class _ReceiptEditorState extends ConsumerState<ReceiptEditor> {
     notes: _notes.text,
   );
 
-  bool get _hasDraftFiles => widget.isNew && widget.draft != null;
+  bool get _hasDraftFiles => _ownsFiles;
 
   bool get _needsConfirmToLeave =>
       !_done && (_hasDraftFiles || _values != _initial);
@@ -142,16 +219,16 @@ class _ReceiptEditorState extends ConsumerState<ReceiptEditor> {
   }
 
   Future<void> _save() async {
-    if (_saving || _done) return;
+    if (_saving || _done || _pagesBusy) return;
     final values = _values;
     final original = widget.original;
     final candidate = original == null
         ? values.toNewReceipt(
             id: _id,
             now: DateTime.now().toUtc(),
-            attachments: widget.draft?.attachments ?? const [],
+            attachments: _attachments,
           )
-        : values.applyTo(original);
+        : values.applyTo(original).copyWith(attachments: _attachments);
 
     final errors = validateForm(values, candidate);
     if (errors.isNotEmpty) {
@@ -169,10 +246,12 @@ class _ReceiptEditorState extends ConsumerState<ReceiptEditor> {
     }
 
     setState(() {
-      _saving = true;
       _errors = const {};
       _otherErrors = const [];
     });
+    if (original == null && !await _confirmNotDuplicate(candidate)) return;
+    if (!mounted) return;
+    setState(() => _saving = true);
     try {
       await ref.read(receiptRepositoryProvider).save(candidate);
     } on Object catch (error) {
@@ -188,6 +267,33 @@ class _ReceiptEditorState extends ConsumerState<ReceiptEditor> {
       _done = true;
     });
     context.go(Routes.receiptDetail(candidate.id));
+  }
+
+  /// Warns about receipts that [candidate] may duplicate (#56). Returns
+  /// whether to go on saving.
+  Future<bool> _confirmNotDuplicate(Receipt candidate) async {
+    if (_checkingDuplicates) return false;
+    _checkingDuplicates = true;
+    try {
+      final matches = [
+        for (final m in await _findDuplicates(candidate))
+          if (!_acknowledgedDuplicates.contains(m.receipt.id)) m,
+      ];
+      if (matches.isEmpty) return true;
+      if (!mounted) return false;
+      final choice = await showDuplicateDialog(context, matches);
+      switch (choice) {
+        case SaveAnyway():
+          return true;
+        case OpenExisting(:final receiptId):
+          if (mounted) await _openExisting(receiptId);
+          return false;
+        case CancelSave():
+          return false;
+      }
+    } finally {
+      _checkingDuplicates = false;
+    }
   }
 
   /// Asks before throwing work away; deletes a draft's files when a new
@@ -219,10 +325,7 @@ class _ReceiptEditorState extends ConsumerState<ReceiptEditor> {
       ),
     );
     if (discard != true || !mounted) return false;
-    if (_hasDraftFiles) {
-      final store = await ref.read(imageStoreProvider.future);
-      await store.deleteReceiptFiles(widget.draft!.receiptId);
-    }
+    await _deleteOwnFiles();
     if (!mounted) return false;
     setState(() => _done = true);
     return true;
@@ -293,11 +396,81 @@ class _ReceiptEditorState extends ConsumerState<ReceiptEditor> {
     );
   }
 
+  Future<void> _changePages(
+    Future<void> Function(ReceiptPages pages) action,
+  ) async {
+    if (_pagesBusy) return;
+    setState(() => _pagesBusy = true);
+    try {
+      await action(await ReceiptPages.of(ref));
+    } on Object catch (e) {
+      debugPrint('Page change failed: $e');
+      if (mounted) showPagesMessage(context, 'Couldn’t change the pages.');
+    } finally {
+      if (mounted) setState(() => _pagesBusy = false);
+    }
+  }
+
+  Future<void> _addPages() async {
+    final files = await pickPages(context, ref.read(captureSourceProvider));
+    if (files.isNotEmpty && mounted) await _addFiles(files);
+  }
+
+  Future<void> _addFiles(List<CapturedFile> files) =>
+      _changePages((pages) async {
+        final List<Attachment> added;
+        if (widget.isNew) {
+          _ownsFiles = true;
+          added = await pages.storeFiles(_id, files);
+        } else {
+          added = await pages.addToReceipt(_id, files);
+        }
+        if (mounted) setState(() => _attachments = [..._attachments, ...added]);
+      });
+
+  Future<void> _removePage(Attachment attachment) async {
+    final number = _attachments.indexOf(attachment) + 1;
+    final confirmed = await confirmRemovePage(
+      context,
+      number: number,
+      saved: !widget.isNew,
+    );
+    if (!confirmed || !mounted) return;
+    await _changePages((pages) async {
+      if (!widget.isNew) {
+        await pages.repository.removeAttachment(_id, attachment.file);
+      }
+      if (mounted) {
+        setState(
+          () => _attachments = [
+            for (final a in _attachments)
+              if (a.file != attachment.file) a,
+          ],
+        );
+      }
+      // Only once the page is gone from the receipt.
+      await pages.deleteFiles(_id, [attachment]);
+    });
+  }
+
+  Future<void> _reorderPages(List<Attachment> ordered) async {
+    final previous = _attachments;
+    setState(() => _attachments = ordered);
+    if (widget.isNew) return;
+    await _changePages((pages) async {
+      try {
+        await pages.repository.reorderAttachments(_id, [
+          for (final a in ordered) a.file,
+        ]);
+      } on Object {
+        if (mounted) setState(() => _attachments = previous);
+        rethrow;
+      }
+    });
+  }
+
   Widget _buildForm(BuildContext context) {
-    final attachments =
-        widget.original?.attachments ??
-        widget.draft?.attachments ??
-        const <Attachment>[];
+    final attachments = _attachments;
     final tagSuggestions =
         ref.watch(knownTagsProvider).value ?? const <String>[];
     final knownProviders =
@@ -373,7 +546,7 @@ class _ReceiptEditorState extends ConsumerState<ReceiptEditor> {
         errorText: _errors[descriptionField],
       ),
     );
-    final categoryInput = DropdownButtonFormField<ReceiptCategory>(
+    final categoryInput = DropdownButtonFormField<String>(
       key: const Key('receipt-category'),
       initialValue: _category,
       isExpanded: true,
@@ -382,8 +555,8 @@ class _ReceiptEditorState extends ConsumerState<ReceiptEditor> {
         border: OutlineInputBorder(),
       ),
       items: [
-        for (final c in ReceiptCategory.values)
-          DropdownMenuItem(value: c, child: Text(c.label)),
+        for (final c in ref.watch(categoryLookupProvider).choicesFor(_category))
+          DropdownMenuItem(value: c.id, child: Text(c.label)),
       ],
       onChanged: enabled
           ? (c) => setState(() => _category = c ?? _category)
@@ -463,10 +636,16 @@ class _ReceiptEditorState extends ConsumerState<ReceiptEditor> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    if (attachments.isNotEmpty) ...[
-                      AttachmentStrip(receiptId: _id, attachments: attachments),
-                      const SizedBox(height: 16),
-                    ],
+                    PageStrip(
+                      receiptId: _id,
+                      attachments: attachments,
+                      enabled: enabled && !_pagesBusy,
+                      onAdd: _addPages,
+                      onDrop: _addFiles,
+                      onRemove: _removePage,
+                      onReorder: _reorderPages,
+                    ),
+                    const SizedBox(height: 16),
                     if (_otherErrors.isNotEmpty) ...[
                       _ErrorBanner(messages: _otherErrors),
                       const SizedBox(height: 16),

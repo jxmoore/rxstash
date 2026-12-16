@@ -26,7 +26,8 @@ class ReceiptFilterNotifier extends Notifier<ReceiptFilter> {
   void toggleStatus(ReimbursementStatus status) =>
       state = state.copyWith(statuses: _toggle(state.statuses, status));
 
-  void toggleCategory(ReceiptCategory category) =>
+  /// Toggles the category with id [category].
+  void toggleCategory(String category) =>
       state = state.copyWith(categories: _toggle(state.categories, category));
 
   void toggleTag(String tag) =>
@@ -42,6 +43,22 @@ class ReceiptFilterNotifier extends Notifier<ReceiptFilter> {
 
   /// Clears the filters and the search text; keeps the sort.
   void clearAll() => state = ReceiptFilter(sort: state.sort);
+
+  /// Replaces the chip filters with exactly these and clears the search
+  /// text; keeps the sort. Used by links into the list (dashboard tiles,
+  /// the tags manager).
+  void showOnly({
+    Set<int> years = const {},
+    Set<ReimbursementStatus> statuses = const {},
+    Set<String> categories = const {},
+    Set<String> tags = const {},
+  }) => state = ReceiptFilter(
+    sort: state.sort,
+    years: years,
+    statuses: statuses,
+    categories: categories,
+    tags: tags,
+  );
 
   static Set<T> _toggle<T>(Set<T> set, T value) =>
       set.contains(value) ? ({...set}..remove(value)) : {...set, value};

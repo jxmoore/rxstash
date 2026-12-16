@@ -1,3 +1,6 @@
 # Claude Code agent worktrees and local settings
 .claude/worktrees/
 .claude/settings.local.json
+
+# Local AI eval set: real medical receipts, never commit (#42)
+app/eval_data/

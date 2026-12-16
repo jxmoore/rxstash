@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:rxstash/domain/category.dart';
 import 'package:rxstash/domain/enums.dart';
 import 'package:rxstash/domain/receipt.dart';
 import 'package:rxstash/domain/receipt_validation.dart';
@@ -16,7 +17,7 @@ Receipt sample({
   serviceDate: serviceDate ?? DateTime.utc(2026, 11, 3),
   provider: 'Walgreens',
   description: 'Amoxicillin 500mg',
-  category: ReceiptCategory.pharmacy,
+  category: CategoryIds.pharmacy,
   amountCents: amountCents,
   createdAt: DateTime.utc(2026, 11, 3, 18, 22, 10),
   updatedAt: DateTime.utc(2026, 11, 5, 9, 1, 44),

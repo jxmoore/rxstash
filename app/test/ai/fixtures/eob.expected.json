@@ -1,0 +1,7 @@
+{
+  "serviceDate": "2026-10-02",
+  "provider": "Riverside Medical Group",
+  "description": "Office visit and lab work",
+  "amountCents": 4500,
+  "categoryId": "medical"
+}

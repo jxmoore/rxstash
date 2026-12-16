@@ -17,6 +17,7 @@ import 'package:rxstash/data/local/database.dart';
 import 'package:rxstash/data/local/image_store.dart';
 import 'package:rxstash/data/providers.dart';
 import 'package:rxstash/data/receipt_repository.dart';
+import 'package:rxstash/domain/category.dart';
 import 'package:rxstash/domain/enums.dart';
 import 'package:rxstash/domain/receipt.dart';
 import 'package:rxstash/features/capture/capture_source.dart';
@@ -211,7 +212,13 @@ DateTime _firstOfThisMonth() {
 
 /// Picks the 1st of the month the open date picker shows.
 Future<void> _pickFirstOfMonth(_App app) async {
-  await app.tester.tap(find.text('1'));
+  // Inside the picker: the form's page strip also shows a "1".
+  await app.tester.tap(
+    find.descendant(
+      of: find.byType(DatePickerDialog),
+      matching: find.text('1'),
+    ),
+  );
   await app.tester.pumpAndSettle();
   await app.tester.tap(find.text('OK'));
   await app.tester.pumpAndSettle();
@@ -253,7 +260,7 @@ List<Receipt> _twoReceipts() {
       _otherId,
       provider: 'City Eye Care',
       description: 'Glasses',
-      category: ReceiptCategory.vision,
+      category: CategoryIds.vision,
       amountCents: 1000,
       serviceDate: DateTime.utc(now.year, now.month - 1, 2),
     ),
@@ -334,7 +341,7 @@ void main() {
 
         final saved = (await app.load(id))!;
         expect(saved.serviceDate, _firstOfThisMonth());
-        expect(saved.category, ReceiptCategory.pharmacy);
+        expect(saved.category, CategoryIds.pharmacy);
         expect(saved.amountCents, 2347);
         expect(saved.tags, ['rx']);
         expect(saved.attachments.single.mime, 'image/jpeg');
@@ -433,7 +440,7 @@ void main() {
           'b',
           provider: 'Bright Smiles Dental',
           description: 'Cleaning',
-          category: ReceiptCategory.dental,
+          category: CategoryIds.dental,
           amountCents: 2000,
           status: ReimbursementStatus.submitted,
           serviceDate: DateTime.utc(2026, 5),
@@ -442,7 +449,7 @@ void main() {
           'c',
           provider: 'City Eye Care',
           description: 'Glasses',
-          category: ReceiptCategory.vision,
+          category: CategoryIds.vision,
           amountCents: 3000,
           status: ReimbursementStatus.reimbursed,
           serviceDate: DateTime.utc(2025, 8),

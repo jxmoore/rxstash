@@ -1,0 +1,102 @@
+{
+  "imageWidth": 1000,
+  "imageHeight": 522,
+  "lines": [
+    {
+      "text": "~ QUICKCARE URGENT CARE ~",
+      "left": 40.0,
+      "top": 20.0,
+      "width": 625.0,
+      "height": 50.0,
+      "confidence": 0.95
+    },
+    {
+      "text": "1O5 Elm Strect",
+      "left": 40.0,
+      "top": 82.0,
+      "width": 210.0,
+      "height": 30.0,
+      "confidence": 0.95
+    },
+    {
+      "text": "Ph: 555 201 3344",
+      "left": 40.0,
+      "top": 124.0,
+      "width": 240.0,
+      "height": 30.0,
+      "confidence": 0.95
+    },
+    {
+      "text": "Vlsit Date: 12-01-26",
+      "left": 40.0,
+      "top": 166.0,
+      "width": 300.0,
+      "height": 30.0,
+      "confidence": 0.95
+    },
+    {
+      "text": "Pt: J. Doe",
+      "left": 40.0,
+      "top": 208.0,
+      "width": 150.0,
+      "height": 30.0,
+      "confidence": 0.95
+    },
+    {
+      "text": "0ffice visit lvl 3     S150 .00",
+      "left": 40.0,
+      "top": 250.0,
+      "width": 465.0,
+      "height": 30.0,
+      "confidence": 0.95
+    },
+    {
+      "text": "Strep test (rapid)       35,00",
+      "left": 40.0,
+      "top": 292.0,
+      "width": 450.0,
+      "height": 30.0,
+      "confidence": 0.95
+    },
+    {
+      "text": "T0TAL CHARGES          185.00",
+      "left": 40.0,
+      "top": 334.0,
+      "width": 435.0,
+      "height": 30.0,
+      "confidence": 0.95
+    },
+    {
+      "text": "lns. adj               -60.00",
+      "left": 40.0,
+      "top": 376.0,
+      "width": 435.0,
+      "height": 30.0,
+      "confidence": 0.95
+    },
+    {
+      "text": "Amt Due:",
+      "left": 40.0,
+      "top": 418.0,
+      "width": 120.0,
+      "height": 30.0,
+      "confidence": 0.95
+    },
+    {
+      "text": "S125.00",
+      "left": 760.0,
+      "top": 418.0,
+      "width": 105.0,
+      "height": 30.0,
+      "confidence": 0.95
+    },
+    {
+      "text": "Paid - Thank you",
+      "left": 40.0,
+      "top": 460.0,
+      "width": 240.0,
+      "height": 30.0,
+      "confidence": 0.95
+    }
+  ]
+}

@@ -1,5 +1,6 @@
 import 'package:collection/collection.dart';
 import 'package:drift/drift.dart';
+import 'package:rxstash/data/duplicate_matcher.dart';
 import 'package:rxstash/data/local/converters.dart';
 import 'package:rxstash/data/local/database.dart';
 import 'package:rxstash/data/local/fts_query.dart';
@@ -27,12 +28,58 @@ abstract interface class ReceiptRepository {
   /// time and marking it dirty for sync.
   Future<void> save(Receipt receipt);
 
+  /// Saves every receipt in [receipts] like [save], in one transaction
+  /// (bulk actions, #34).
+  Future<void> saveAll(List<Receipt> receipts);
+
   /// Marks the receipt deleted (a tombstone that syncs) and dirty.
   Future<void> softDelete(String id);
 
   /// Live, sorted list of every tag used by a non-deleted receipt.
   Stream<List<String>> watchAllTags();
+
+  // Tags (#31). Each changed receipt is marked dirty with a new
+  // `updatedAt`; soft-deleted receipts are left alone. Each returns the
+  // number of receipts changed.
+
+  /// Live list of every tag on a non-deleted receipt with its receipt
+  /// count, sorted by tag (case-insensitive).
+  Stream<List<TagUsage>> watchTagUsage();
+
+  /// Renames tag [from] to [to] (trimmed) on every receipt. Receipts that
+  /// already have [to] just lose [from], so this also merges. Throws an
+  /// [ArgumentError] if [to] is blank.
+  Future<int> renameTag(String from, String to);
+
+  /// Replaces every tag in [from] with [into] on every receipt.
+  Future<int> mergeTags(List<String> from, String into);
+
+  /// Removes [tag] from every receipt.
+  Future<int> deleteTag(String tag);
+
+  // Attachments (#35). Only the receipt's attachment list changes; copying
+  // or deleting the files (ImageStore) is up to the caller. Each throws an
+  // [ArgumentError] for a missing or soft-deleted receipt.
+
+  /// Appends [attachments] after the existing ones. Throws an
+  /// [ArgumentError] if a file name is already used on the receipt.
+  Future<void> addAttachments(String receiptId, List<Attachment> attachments);
+
+  /// Removes the attachment named [file]; no-op if there is none.
+  Future<void> removeAttachment(String receiptId, String file);
+
+  /// Puts the attachments in the order of [files], which must list every
+  /// attachment's file name exactly once.
+  Future<void> reorderAttachments(String receiptId, List<String> files);
+
+  /// Existing non-deleted receipts (other than [receipt] itself) that may
+  /// duplicate [receipt] (#56), most convincing first. [receipt] need not
+  /// be saved yet. See [duplicateReasons] for the rules.
+  Future<List<DuplicateMatch>> findDuplicateCandidates(Receipt receipt);
 }
+
+/// A tag and how many non-deleted receipts use it.
+typedef TagUsage = ({String tag, int count});
 
 /// [ReceiptRepository] backed by the local drift database.
 class LocalReceiptRepository implements ReceiptRepository {
@@ -68,7 +115,7 @@ class LocalReceiptRepository implements ReceiptRepository {
       filter.years.map((y) => y.toString().padLeft(4, '0')),
     );
     addIn('r.status', filter.statuses.map((s) => reimbursementStatusCodes[s]!));
-    addIn('r.category', filter.categories.map((c) => receiptCategoryCodes[c]!));
+    addIn('r.category', filter.categories);
     if (filter.tags.isNotEmpty) {
       final marks = List.filled(filter.tags.length, '?').join(', ');
       where.add(
@@ -137,6 +184,13 @@ class LocalReceiptRepository implements ReceiptRepository {
   }
 
   @override
+  Future<void> saveAll(List<Receipt> receipts) => _db.transaction(() async {
+    for (final r in receipts) {
+      await save(r);
+    }
+  });
+
+  @override
   Future<void> softDelete(String id) async {
     await (_db.update(_db.receipts)..where((r) => r.id.equals(id))).write(
       ReceiptsCompanion(
@@ -203,4 +257,170 @@ class LocalReceiptRepository implements ReceiptRepository {
         ),
     ];
   }
+
+  @override
+  Stream<List<TagUsage>> watchTagUsage() => _db
+      .customSelect(
+        'SELECT t.tag AS tag, COUNT(*) AS n FROM receipt_tags t '
+        'JOIN receipts r ON r.id = t.receipt_id '
+        'WHERE r.deleted = 0 GROUP BY t.tag '
+        'ORDER BY t.tag COLLATE NOCASE, t.tag',
+        readsFrom: {_db.receipts, _db.receiptTags},
+      )
+      .watch()
+      .map(
+        (rows) => [
+          for (final row in rows)
+            (tag: row.read<String>('tag'), count: row.read<int>('n')),
+        ],
+      );
+
+  @override
+  Future<int> renameTag(String from, String to) => mergeTags([from], to);
+
+  @override
+  Future<int> mergeTags(List<String> from, String into) async {
+    final target = into.trim();
+    if (target.isEmpty) {
+      throw ArgumentError.value(into, 'into', 'Tag must not be blank');
+    }
+    final sources = {...from}..remove(target);
+    if (sources.isEmpty) return 0;
+    return await _updateTagged(sources, (tags) {
+      final seen = <String>{};
+      final result = <String>[];
+      for (final t in tags) {
+        final renamed = sources.contains(t) ? target : t;
+        if (seen.add(renamed)) result.add(renamed);
+      }
+      return result;
+    });
+  }
+
+  @override
+  Future<int> deleteTag(String tag) => _updateTagged(
+    {tag},
+    (tags) => [
+      for (final t in tags)
+        if (t != tag) t,
+    ],
+  );
+
+  /// Applies [change] to the tags of every non-deleted receipt that has
+  /// one of [tags], in one transaction.
+  Future<int> _updateTagged(
+    Set<String> tags,
+    List<String> Function(List<String> tags) change,
+  ) => _db.transaction(() async {
+    final rows = await _db
+        .customSelect(
+          'SELECT DISTINCT t.receipt_id AS id FROM receipt_tags t '
+          'JOIN receipts r ON r.id = t.receipt_id '
+          'WHERE r.deleted = 0 AND t.tag IN '
+          '(${List.filled(tags.length, '?').join(', ')})',
+          variables: [for (final t in tags) Variable<String>(t)],
+        )
+        .get();
+    for (final row in rows) {
+      await _update(
+        row.read<String>('id'),
+        (r) => r.copyWith(tags: change(r.tags)),
+      );
+    }
+    return rows.length;
+  });
+
+  @override
+  Future<void> addAttachments(String receiptId, List<Attachment> attachments) =>
+      _update(receiptId, (r) {
+        final files = {for (final a in r.attachments) a.file};
+        for (final a in attachments) {
+          if (!files.add(a.file)) {
+            throw ArgumentError.value(
+              a.file,
+              'attachments',
+              'File name already used on receipt $receiptId',
+            );
+          }
+        }
+        return r.copyWith(attachments: [...r.attachments, ...attachments]);
+      });
+
+  @override
+  Future<void> removeAttachment(String receiptId, String file) =>
+      _update(receiptId, (r) {
+        if (!r.attachments.any((a) => a.file == file)) return null;
+        return r.copyWith(
+          attachments: [
+            for (final a in r.attachments)
+              if (a.file != file) a,
+          ],
+        );
+      });
+
+  @override
+  Future<void> reorderAttachments(String receiptId, List<String> files) =>
+      _update(receiptId, (r) {
+        final byFile = {for (final a in r.attachments) a.file: a};
+        if (files.length != byFile.length ||
+            files.toSet().length != files.length ||
+            !files.every(byFile.containsKey)) {
+          throw ArgumentError.value(
+            files,
+            'files',
+            'Must list every attachment of $receiptId exactly once',
+          );
+        }
+        return r.copyWith(attachments: [for (final f in files) byFile[f]!]);
+      });
+
+  @override
+  Future<List<DuplicateMatch>> findDuplicateCandidates(Receipt receipt) async {
+    const dates = DateOnlyColumnConverter();
+    const window = Duration(days: duplicateDateWindowDays);
+    final where = ['(r.amount_cents = ? AND r.service_date BETWEEN ? AND ?)'];
+    final variables = <Variable<Object>>[
+      Variable<int>(receipt.amountCents),
+      Variable<String>(dates.toSql(receipt.serviceDate.subtract(window))),
+      Variable<String>(dates.toSql(receipt.serviceDate.add(window))),
+    ];
+    if (receipt.attachments.any((a) => a.phash != null)) {
+      where.add(
+        'EXISTS (SELECT 1 FROM attachments a '
+        'WHERE a.receipt_id = r.id AND a.phash IS NOT NULL)',
+      );
+    }
+    final rows = await _db
+        .customSelect(
+          'SELECT r.* FROM receipts r WHERE r.deleted = 0 AND r.id != ? '
+          'AND (${where.join(' OR ')})',
+          variables: [Variable<String>(receipt.id), ...variables],
+          readsFrom: {_db.receipts, _db.attachments},
+        )
+        .get();
+    final candidates = await _hydrate([
+      for (final row in rows) _db.receipts.map(row.data),
+    ]);
+    final matches = [
+      for (final c in candidates)
+        if (duplicateReasons(receipt, c) case final reasons
+            when reasons.isNotEmpty)
+          DuplicateMatch(c, reasons),
+    ]..sort((a, b) => compareDuplicateMatches(receipt, a, b));
+    return matches;
+  }
+
+  /// Loads receipt [id], applies [change] and saves the result (stamped
+  /// and dirty) in one transaction. [change] returning null means "no
+  /// change". Throws an [ArgumentError] if the receipt is missing or
+  /// soft-deleted.
+  Future<void> _update(String id, Receipt? Function(Receipt) change) =>
+      _db.transaction(() async {
+        final current = await getReceipt(id);
+        if (current == null) {
+          throw ArgumentError.value(id, 'id', 'No such receipt');
+        }
+        final changed = change(current);
+        if (changed != null && changed != current) await save(changed);
+      });
 }

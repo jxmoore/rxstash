@@ -6,6 +6,7 @@ import 'package:rxstash/data/local/converters.dart';
 import 'package:rxstash/data/local/database.dart';
 import 'package:rxstash/data/local/fts_query.dart';
 import 'package:rxstash/data/local/receipt_mapping.dart';
+import 'package:rxstash/domain/category.dart';
 import 'package:rxstash/domain/enums.dart';
 
 import 'fixtures.dart';
@@ -13,9 +14,9 @@ import 'fixtures.dart';
 void main() {
   group('enum codes', () {
     test('match the receipt.json values', () {
-      for (final category in ReceiptCategory.values) {
-        final json = receipt('a', category: category).toJson();
-        expect(receiptCategoryCodes[category], json['category']);
+      for (final category in defaultCategories) {
+        final json = receipt('a', category: category.id).toJson();
+        expect(json['category'], category.id);
       }
       for (final status in ReimbursementStatus.values) {
         final json = receipt('a', status: status).toJson();
@@ -39,8 +40,8 @@ void main() {
     });
 
     test('reject unknown codes', () {
-      const converter = JsonEnumConverter<ReceiptCategory>(
-        receiptCategoryCodes,
+      const converter = JsonEnumConverter<ReimbursementStatus>(
+        reimbursementStatusCodes,
       );
       expect(() => converter.fromSql('nope'), throwsArgumentError);
     });
@@ -165,10 +166,10 @@ void main() {
     });
   });
 
-  test('schema version is 1', () {
+  test('schema version is 2', () {
     final db = memoryDatabase();
     addTearDown(db.close);
-    expect(db.schemaVersion, 1);
+    expect(db.schemaVersion, 2);
   });
 
   group('buildFtsMatchQuery', () {

@@ -6,6 +6,7 @@ import 'package:rxstash/data/local/database.dart';
 import 'package:rxstash/data/providers.dart';
 import 'package:rxstash/data/receipt_filter.dart';
 import 'package:rxstash/data/receipt_repository.dart';
+import 'package:rxstash/domain/category.dart';
 import 'package:rxstash/domain/enums.dart';
 import 'package:rxstash/domain/receipt.dart';
 
@@ -235,7 +236,7 @@ void main() {
         receipt(
           'a',
           serviceDate: DateTime.utc(2025, 3),
-          category: ReceiptCategory.dental,
+          category: CategoryIds.dental,
           tags: ['kids'],
         ),
       );
@@ -251,7 +252,7 @@ void main() {
         receipt(
           'c',
           serviceDate: DateTime.utc(2026, 7),
-          category: ReceiptCategory.dental,
+          category: CategoryIds.dental,
           status: ReimbursementStatus.submitted,
           tags: ['kids', 'rx'],
         ),
@@ -260,7 +261,7 @@ void main() {
         receipt(
           'd',
           serviceDate: DateTime.utc(2024),
-          category: ReceiptCategory.vision,
+          category: CategoryIds.vision,
         ),
       );
     });
@@ -296,14 +297,14 @@ void main() {
     });
 
     test('categories', () async {
-      expect(
-        await ids(const ReceiptFilter(categories: {ReceiptCategory.dental})),
-        ['c', 'a'],
-      );
+      expect(await ids(const ReceiptFilter(categories: {CategoryIds.dental})), [
+        'c',
+        'a',
+      ]);
       expect(
         await ids(
           const ReceiptFilter(
-            categories: {ReceiptCategory.vision, ReceiptCategory.pharmacy},
+            categories: {CategoryIds.vision, CategoryIds.pharmacy},
           ),
         ),
         ['b', 'd'],
@@ -325,7 +326,7 @@ void main() {
         await ids(
           const ReceiptFilter(
             years: {2026},
-            categories: {ReceiptCategory.dental},
+            categories: {CategoryIds.dental},
             tags: {'rx'},
             statuses: {ReimbursementStatus.submitted},
           ),
@@ -354,7 +355,7 @@ void main() {
           description: 'Cleaning',
           notes: 'Follow-up for orthodontics consult',
           serviceDate: DateTime.utc(2026, 2),
-          category: ReceiptCategory.dental,
+          category: CategoryIds.dental,
         ),
       );
       await repo.save(
@@ -364,7 +365,7 @@ void main() {
           description: 'Eye exam',
           tags: ['glasses', 'kids'],
           serviceDate: DateTime.utc(2025),
-          category: ReceiptCategory.vision,
+          category: CategoryIds.vision,
         ),
       );
     });
@@ -415,7 +416,7 @@ void main() {
           'd',
           description: 'Bandages',
           serviceDate: DateTime.utc(2025, 6),
-          category: ReceiptCategory.otc,
+          category: CategoryIds.otc,
         ),
       );
       expect(await search('walgreens'), ['a', 'd']);

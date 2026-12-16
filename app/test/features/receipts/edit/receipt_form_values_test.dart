@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:rxstash/domain/category.dart';
 import 'package:rxstash/domain/enums.dart';
 import 'package:rxstash/domain/receipt.dart';
 import 'package:rxstash/features/receipts/edit/receipt_form_values.dart';
@@ -24,7 +25,7 @@ void main() {
         serviceDate: DateTime.utc(2026, 11, 20),
         provider: '  CVS ',
         description: 'Glasses',
-        category: ReceiptCategory.vision,
+        category: CategoryIds.vision,
         amountText: r'$1,234.50',
         paymentMethod: PaymentMethod.cash,
         tags: const ['eyes'],
@@ -36,7 +37,7 @@ void main() {
           serviceDate: DateTime.utc(2026, 11, 20),
           provider: 'CVS',
           description: 'Glasses',
-          category: ReceiptCategory.vision,
+          category: CategoryIds.vision,
           amountCents: 123450,
           paymentMethod: PaymentMethod.cash,
           tags: const ['eyes'],

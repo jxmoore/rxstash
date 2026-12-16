@@ -30,7 +30,9 @@ abstract class ReceiptFilter with _$ReceiptFilter {
     /// Years of the service date.
     @Default(<int>{}) Set<int> years,
     @Default(<ReimbursementStatus>{}) Set<ReimbursementStatus> statuses,
-    @Default(<ReceiptCategory>{}) Set<ReceiptCategory> categories,
+
+    /// Category ids.
+    @Default(<String>{}) Set<String> categories,
 
     /// Receipts with at least one of these tags.
     @Default(<String>{}) Set<String> tags,

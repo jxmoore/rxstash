@@ -12,7 +12,7 @@ import 'package:rxstash/data/local/database.dart';
 import 'package:rxstash/data/local/image_store.dart';
 import 'package:rxstash/data/providers.dart';
 import 'package:rxstash/data/receipt_repository.dart';
-import 'package:rxstash/domain/enums.dart';
+import 'package:rxstash/domain/category.dart';
 import 'package:rxstash/domain/receipt.dart';
 import 'package:rxstash/features/capture/new_receipt_draft.dart';
 import 'package:rxstash/features/receipts/edit/receipt_form_values.dart';
@@ -150,7 +150,7 @@ void main() {
     expect(saved.tags, ['kids', 'rx']);
     expect(saved.attachments, _draftAttachments);
     expect(saved.serviceDate, todayAsServiceDate());
-    expect(saved.category, ReceiptCategory.medical);
+    expect(saved.category, CategoryIds.medical);
     expect(saved.createdAt.isUtc, isTrue);
     // The files stay where capture put them.
     expect(h.draftDir.existsSync(), isTrue);

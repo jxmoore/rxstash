@@ -1,0 +1,182 @@
+{
+  "imageWidth": 1000,
+  "imageHeight": 648,
+  "lines": [
+    {
+      "text": "LENSCRAFTERS",
+      "left": 40.0,
+      "top": 20.0,
+      "width": 300.0,
+      "height": 50.0,
+      "confidence": 0.95
+    },
+    {
+      "text": "Store #1234",
+      "left": 40.0,
+      "top": 82.0,
+      "width": 165.0,
+      "height": 30.0,
+      "confidence": 0.95
+    },
+    {
+      "text": "2100 Mall Rd, Columbus, OH 43219",
+      "left": 40.0,
+      "top": 124.0,
+      "width": 480.0,
+      "height": 30.0,
+      "confidence": 0.95
+    },
+    {
+      "text": "www.lenscrafters.com",
+      "left": 40.0,
+      "top": 166.0,
+      "width": 300.0,
+      "height": 30.0,
+      "confidence": 0.95
+    },
+    {
+      "text": "SALES RECEIPT",
+      "left": 40.0,
+      "top": 208.0,
+      "width": 195.0,
+      "height": 30.0,
+      "confidence": 0.95
+    },
+    {
+      "text": "NOV 18 26   14:32",
+      "left": 40.0,
+      "top": 250.0,
+      "width": 255.0,
+      "height": 30.0,
+      "confidence": 0.95
+    },
+    {
+      "text": "Ray-Ban RX5154 Frames",
+      "left": 40.0,
+      "top": 292.0,
+      "width": 315.0,
+      "height": 30.0,
+      "confidence": 0.95
+    },
+    {
+      "text": "$189.00",
+      "left": 760.0,
+      "top": 292.0,
+      "width": 105.0,
+      "height": 30.0,
+      "confidence": 0.95
+    },
+    {
+      "text": "Progressive Lenses",
+      "left": 40.0,
+      "top": 334.0,
+      "width": 270.0,
+      "height": 30.0,
+      "confidence": 0.95
+    },
+    {
+      "text": "$245.00",
+      "left": 760.0,
+      "top": 334.0,
+      "width": 105.0,
+      "height": 30.0,
+      "confidence": 0.95
+    },
+    {
+      "text": "Anti-Glare Coating",
+      "left": 40.0,
+      "top": 376.0,
+      "width": 270.0,
+      "height": 30.0,
+      "confidence": 0.95
+    },
+    {
+      "text": "$95.00",
+      "left": 770.0,
+      "top": 376.0,
+      "width": 90.0,
+      "height": 30.0,
+      "confidence": 0.95
+    },
+    {
+      "text": "SUBTOTAL",
+      "left": 40.0,
+      "top": 418.0,
+      "width": 120.0,
+      "height": 30.0,
+      "confidence": 0.95
+    },
+    {
+      "text": "$529.00",
+      "left": 760.0,
+      "top": 418.0,
+      "width": 105.0,
+      "height": 30.0,
+      "confidence": 0.95
+    },
+    {
+      "text": "Insurance Benefit",
+      "left": 40.0,
+      "top": 460.0,
+      "width": 255.0,
+      "height": 30.0,
+      "confidence": 0.95
+    },
+    {
+      "text": "-$150.00",
+      "left": 750.0,
+      "top": 460.0,
+      "width": 120.0,
+      "height": 30.0,
+      "confidence": 0.95
+    },
+    {
+      "text": "TAX",
+      "left": 40.0,
+      "top": 502.0,
+      "width": 45.0,
+      "height": 30.0,
+      "confidence": 0.95
+    },
+    {
+      "text": "$0.00",
+      "left": 780.0,
+      "top": 502.0,
+      "width": 75.0,
+      "height": 30.0,
+      "confidence": 0.95
+    },
+    {
+      "text": "TOTAL",
+      "left": 40.0,
+      "top": 544.0,
+      "width": 75.0,
+      "height": 30.0,
+      "confidence": 0.95
+    },
+    {
+      "text": "$379.00",
+      "left": 760.0,
+      "top": 544.0,
+      "width": 105.0,
+      "height": 30.0,
+      "confidence": 0.95
+    },
+    {
+      "text": "VISA ****1234",
+      "left": 40.0,
+      "top": 586.0,
+      "width": 195.0,
+      "height": 30.0,
+      "confidence": 0.95
+    },
+    {
+      "text": "$379.00",
+      "left": 760.0,
+      "top": 586.0,
+      "width": 105.0,
+      "height": 30.0,
+      "confidence": 0.95
+    }
+  ]
+}
