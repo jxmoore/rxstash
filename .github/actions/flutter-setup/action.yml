@@ -1,0 +1,47 @@
+name: Flutter setup
+description: >-
+  Installs Flutter (cached), gets packages, and restores the build_runner
+  outputs from cache, generating them only when the Dart sources changed.
+
+runs:
+  using: composite
+  steps:
+    - uses: subosito/flutter-action@v2
+      with:
+        channel: stable
+        cache: true
+
+    - name: Cache pub packages
+      uses: actions/cache@v4
+      with:
+        path: |
+          ~/.pub-cache
+          ~/AppData/Local/Pub/Cache
+        key: pub-${{ runner.os }}-${{ hashFiles('app/pubspec.lock') }}
+        restore-keys: pub-${{ runner.os }}-
+
+    - name: flutter pub get
+      shell: bash
+      working-directory: app
+      run: flutter pub get
+
+    # Generated *.g.dart / *.freezed.dart files are gitignored. Their inputs
+    # are the hand-written Dart sources, the lockfile and build.yaml, so when
+    # none of those changed the cached outputs are reused as-is.
+    - name: Cache generated code
+      id: codegen
+      uses: actions/cache@v4
+      with:
+        path: |
+          app/lib/**/*.g.dart
+          app/lib/**/*.freezed.dart
+        key: >-
+          codegen-${{ hashFiles('app/pubspec.lock', 'app/build.yaml',
+          'app/lib/**/*.dart', '!app/lib/**/*.g.dart',
+          '!app/lib/**/*.freezed.dart') }}
+
+    - name: Generate code
+      if: steps.codegen.outputs.cache-hit != 'true'
+      shell: bash
+      working-directory: app
+      run: dart run build_runner build --delete-conflicting-outputs

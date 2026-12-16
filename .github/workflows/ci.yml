@@ -2,7 +2,9 @@ name: CI
 
 # Every push to develop/main and every pull request runs analyze and tests.
 # The APK and Windows builds run only on pull requests into main (and when
-# started by hand), so day-to-day commits on develop stay fast.
+# started by hand), so day-to-day commits on develop stay fast. They run in
+# parallel with the tests. Shared setup (Flutter, packages, cached codegen)
+# lives in .github/actions/flutter-setup.
 # The Flutter jobs switch on automatically once the app is scaffolded in app/ (#3);
 # until then only the "detect" job runs, and it passes.
 
@@ -51,16 +53,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      - uses: subosito/flutter-action@v2
-        with:
-          channel: stable
-          cache: true
-      - run: flutter pub get
-      - name: Generate code (if build_runner is used)
-        run: |
-          if grep -q "build_runner" pubspec.yaml; then
-            dart run build_runner build --delete-conflicting-outputs
-          fi
+      - uses: ./.github/actions/flutter-setup
       - name: Check formatting
         run: dart format --output=none --set-exit-if-changed lib test
       - run: flutter analyze
@@ -75,10 +68,13 @@ jobs:
 
   build-android:
     name: Build Android APK (debug)
-    needs: test
+    # Runs alongside the tests, not after them, so a PR takes as long as
+    # the slowest job rather than tests + build.
+    needs: detect
     if: >-
+      needs.detect.outputs.app == 'true' && (
       (github.event_name == 'pull_request' && github.base_ref == 'main') ||
-      github.event_name == 'workflow_dispatch'
+      github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -86,17 +82,17 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
-      - uses: subosito/flutter-action@v2
-        with:
-          channel: stable
-          cache: true
-      - run: flutter pub get
-      - name: Generate code (if build_runner is used)
-        run: |
-          if grep -q "build_runner" pubspec.yaml; then
-            dart run build_runner build --delete-conflicting-outputs
-          fi
-      - run: flutter build apk --debug
+          # Caches ~/.gradle (wrapper, plugins, dependencies) keyed on the
+          # Gradle files, so the build doesn't download them every run.
+          cache: gradle
+          cache-dependency-path: |
+            app/android/*.gradle.kts
+            app/android/app/*.gradle.kts
+            app/android/gradle/wrapper/gradle-wrapper.properties
+      - uses: ./.github/actions/flutter-setup
+      # arm64 only: CI just proves the app builds; release APKs for the phone
+      # are built locally.
+      - run: flutter build apk --debug --target-platform android-arm64
       - uses: actions/upload-artifact@v4
         with:
           name: rxstash-android-debug
@@ -105,24 +101,17 @@ jobs:
 
   build-windows:
     name: Build Windows
-    needs: test
+    # Runs alongside the tests, not after them, so a PR takes as long as
+    # the slowest job rather than tests + build.
+    needs: detect
     if: >-
+      needs.detect.outputs.app == 'true' && (
       (github.event_name == 'pull_request' && github.base_ref == 'main') ||
-      github.event_name == 'workflow_dispatch'
+      github.event_name == 'workflow_dispatch')
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v5
-      - uses: subosito/flutter-action@v2
-        with:
-          channel: stable
-          cache: true
-      - run: flutter pub get
-      - name: Generate code (if build_runner is used)
-        shell: bash
-        run: |
-          if grep -q "build_runner" pubspec.yaml; then
-            dart run build_runner build --delete-conflicting-outputs
-          fi
+      - uses: ./.github/actions/flutter-setup
       - run: flutter build windows --release
       - uses: actions/upload-artifact@v4
         with:
