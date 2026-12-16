@@ -1,6 +1,8 @@
 name: CI
 
-# Runs on every push to develop/main and on every pull request into them.
+# Every push to develop/main and every pull request runs analyze and tests.
+# The APK and Windows builds run only on pull requests into main (and when
+# started by hand), so day-to-day commits on develop stay fast.
 # The Flutter jobs switch on automatically once the app is scaffolded in app/ (#3);
 # until then only the "detect" job runs, and it passes.
 
@@ -74,6 +76,9 @@ jobs:
   build-android:
     name: Build Android APK (debug)
     needs: test
+    if: >-
+      (github.event_name == 'pull_request' && github.base_ref == 'main') ||
+      github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -101,6 +106,9 @@ jobs:
   build-windows:
     name: Build Windows
     needs: test
+    if: >-
+      (github.event_name == 'pull_request' && github.base_ref == 'main') ||
+      github.event_name == 'workflow_dispatch'
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v5
