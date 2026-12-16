@@ -89,6 +89,17 @@ jobs:
             app/android/*.gradle.kts
             app/android/app/*.gradle.kts
             app/android/gradle/wrapper/gradle-wrapper.properties
+      # The runner image lacks the NDK and CMake versions Flutter's Android
+      # build asks for, so Gradle would download them (~1 GB) every run, which
+      # is slow and sometimes arrives corrupted. Keep them in the cache.
+      # If Flutter moves to a new NDK, update the versions here.
+      - name: Cache Android NDK and CMake
+        uses: actions/cache@v4
+        with:
+          path: |
+            /usr/local/lib/android/sdk/ndk/28.2.13676358
+            /usr/local/lib/android/sdk/cmake/3.22.1
+          key: android-ndk-28.2.13676358-cmake-3.22.1
       - uses: ./.github/actions/flutter-setup
       # arm64 only: CI just proves the app builds; release APKs for the phone
       # are built locally.

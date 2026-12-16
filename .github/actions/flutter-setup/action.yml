@@ -6,19 +6,11 @@ description: >-
 runs:
   using: composite
   steps:
+    # cache: true caches both the Flutter SDK and the pub package cache.
     - uses: subosito/flutter-action@v2
       with:
         channel: stable
         cache: true
-
-    - name: Cache pub packages
-      uses: actions/cache@v4
-      with:
-        path: |
-          ~/.pub-cache
-          ~/AppData/Local/Pub/Cache
-        key: pub-${{ runner.os }}-${{ hashFiles('app/pubspec.lock') }}
-        restore-keys: pub-${{ runner.os }}-
 
     - name: flutter pub get
       shell: bash
