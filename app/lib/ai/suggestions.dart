@@ -56,6 +56,7 @@ class ReceiptSuggestions {
     this.description,
     this.amountCents,
     this.categoryId,
+    this.llmModelId,
   });
 
   static const ReceiptSuggestions empty = ReceiptSuggestions();
@@ -68,6 +69,9 @@ class ReceiptSuggestions {
 
   /// One of [defaultCategoryIds] (or a user-defined category id).
   final FieldSuggestion<String>? categoryId;
+
+  /// The local model's id when an LLM suggester contributed.
+  final String? llmModelId;
 
   bool get isEmpty =>
       serviceDate == null &&
@@ -84,6 +88,7 @@ class ReceiptSuggestions {
     description: _pick(description, other.description),
     amountCents: _pick(amountCents, other.amountCents),
     categoryId: _pick(categoryId, other.categoryId),
+    llmModelId: llmModelId ?? other.llmModelId,
   );
 
   static FieldSuggestion<T>? _pick<T>(
