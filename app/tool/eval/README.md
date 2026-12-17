@@ -174,3 +174,16 @@ refines in the background. More threads (12, 16) were slower than 8.
 20 synthetic receipts written for this purpose are a small sample: rerun
 with real receipts in `eval_data/receipts` before changing the defaults.
 `EVAL_THREADS` overrides the thread count.
+
+On a Pixel 9 (8 cores, 4 threads by default), with `llm_debug_main.dart`
+on the 3 fixture receipts, 2 rounds each:
+
+| Model | Load | Mean | p90 / first run |
+|---|---|---|---|
+| Qwen2.5 1.5B Instruct | 4.0 s | 5.2 s | 6.9 s |
+| Llama 3.2 1B Instruct | 3.3 s | 3.2 s | 4.4 s |
+
+Both are well inside the 45 s phone timeout and the 12 s slow-run limit.
+Llama 3.2 missed the amount on 2 of the 3 receipts, so Qwen2.5 stays the
+default on the phone too. The native libraries loaded from the release
+APK without `useLegacyPackaging`.
