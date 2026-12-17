@@ -1,7 +1,8 @@
-# Receipt suggestion eval (#42)
+# Receipt suggestion eval (#42, #45)
 
-Measures how well a suggester (the heuristic parser today, the local LLM
-from #45 later) fills in receipt fields from OCR text.
+Measures how well a suggester (the heuristic parser, the local LLM, or both
+merged as the app does) fills in receipt fields from OCR text, and how long
+it takes per receipt.
 
 ## Never commit real receipts
 
@@ -71,14 +72,67 @@ flutter test tool/eval/run_eval.dart --dart-define=EVAL_SUGGESTER=heuristic
 
 | Option | Default | |
 |---|---|---|
-| `EVAL_SUGGESTER` | `heuristic` | Which suggester to run. |
+| `EVAL_SUGGESTER` | `heuristic` | Comma-separated: `heuristic`, `llm`, `merged`. |
+| `EVAL_MODEL` | | GGUF file; needed for `llm` and `merged`. |
 | `EVAL_CASES` | `eval_data/receipts` | Folder of cases. |
 | `EVAL_RESULTS` | `eval_data/results` | Where the summary JSON goes. |
 
 Options can also be set as environment variables of the same name.
 
-It prints per-field accuracy and each case's misses, and writes the full
-summary to `eval_data/results/<timestamp>.json`.
+It prints per-field accuracy, latency per receipt (mean, p90, max), errors,
+and each case's misses, and writes the full summary (with each case's
+latency) to `eval_data/results/<timestamp>.json`, one file per suggester.
+
+### With the local LLM (Windows)
+
+The model runs on the CPU through llama.cpp (llamadart), in-process, on
+Windows only (not Linux or macOS hosts). Download a GGUF from the catalog in
+`lib/ai/llm/llm_models.dart` (or let the app download it) and point
+`EVAL_MODEL` at it. In PowerShell, from `app/`:
+
+```
+flutter test tool/eval/run_eval.dart `
+  --dart-define=EVAL_SUGGESTER=heuristic,llm,merged `
+  --dart-define=EVAL_MODEL=C:\models\qwen2.5-1.5b-instruct-q4_k_m.gguf `
+  --dart-define=EVAL_CASES=test/ai/fixtures
+```
+
+* `llm` is the model alone; `merged` is what the app shows: the parser's
+  result merged with the model's, field by field by confidence (the parser
+  stands when the model fails). They share one model run per receipt, and
+  `merged` reports the model's latency.
+* The model is loaded once before the cases (the load time is printed), so
+  latencies are per receipt with a warm model.
+* The app gives up on the model after `SuggestionService.llmTimeout` (30 s
+  on Windows, 45 s on Android); compare it with the p90.
+* Under `flutter test`, llama.cpp's CPU module isn't next to the test
+  executable, so `tool/eval/llama_cpp_host.dart` copies the build hook's DLLs
+  into `.dart_tool/lib` first (or set `LLAMADART_NATIVE_LIB_DIR`).
+
+A single-receipt check with a real model:
+
+```
+$env:LLM_MODEL = 'C:\models\qwen2.5-1.5b-instruct-q4_k_m.gguf'
+flutter test test/ai/llm/llamadart_smoke_test.dart
+```
+
+### On-device benchmark (Android)
+
+`lib/ai/llm/llm_debug_main.dart` is a debug app that loads a model and
+times the receipt prompt on three synthetic receipts, printing each latency
+(on screen and in the log, prefixed `LLM`). Copy the model into the app's
+external files folder, which the app can read without permissions, then run
+it in release mode (debug mode is much slower):
+
+```
+adb push qwen2.5-1.5b-instruct-q4_k_m.gguf /sdcard/Android/data/com.jxmoore.rxstash/files/
+flutter run --release -t lib/ai/llm/llm_debug_main.dart
+```
+
+(Install the app once first so that folder exists.) It also finds a model
+the app's model manager downloaded, takes `--dart-define=LLM_MODEL=<path>`,
+and `--dart-define=LLM_ROUNDS=<n>` (default 2). On Windows:
+`flutter run --release -d windows -t lib/ai/llm/llm_debug_main.dart --dart-define=LLM_MODEL=C:\models\model.gguf`.
 
 ## Scoring
 

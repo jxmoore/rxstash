@@ -34,6 +34,15 @@ class SuggestionService {
   static const Duration defaultTimeout = Duration(seconds: 20);
   static const Duration defaultSlowTimeout = Duration(seconds: 15);
 
+  /// Limit for the local LLM on this platform. A phone CPU needs several
+  /// seconds to load a 1 GB model and tens of seconds for a long receipt's
+  /// prompt; a desktop is a few times faster. Tune from the on-device
+  /// benchmark (`lib/ai/llm/llm_debug_main.dart`).
+  static Duration get llmTimeout => switch (defaultTargetPlatform) {
+    TargetPlatform.android || TargetPlatform.iOS => const Duration(seconds: 45),
+    _ => const Duration(seconds: 30),
+  };
+
   final OcrEngine _ocr;
   final List<Suggester> _suggesters;
   final List<Suggester> _slowSuggesters;
@@ -189,5 +198,6 @@ final Provider<SuggestionService> suggestionServiceProvider =
       return SuggestionService(
         ref.watch(ocrEngineProvider),
         slowSuggesters: [?llm],
+        slowTimeout: SuggestionService.llmTimeout,
       );
     });

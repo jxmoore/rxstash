@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:rxstash/ai/llm/llamadart_runtime.dart';
 
 /// A loaded local language model (#43).
 ///
@@ -39,6 +40,10 @@ class UnsupportedLlmRuntimeLoader implements LlmRuntimeLoader {
       Future.error(UnsupportedError('No local LLM on this platform'));
 }
 
-/// The app's loader (#43 provides the llama.cpp one).
+/// The app's loader: llama.cpp (through llamadart) on Android and Windows
+/// (#43), [UnsupportedLlmRuntimeLoader] elsewhere (including Linux CI).
 final Provider<LlmRuntimeLoader> llmRuntimeLoaderProvider =
-    Provider<LlmRuntimeLoader>((ref) => const UnsupportedLlmRuntimeLoader());
+    Provider<LlmRuntimeLoader>((ref) {
+      const llama = LlamadartRuntimeLoader();
+      return llama.isSupported ? llama : const UnsupportedLlmRuntimeLoader();
+    });
