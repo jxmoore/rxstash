@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
+import 'package:rxstash/ai/llm/file_model_manager.dart';
 import 'package:rxstash/ai/llm/llm_models.dart';
 
 /// Where a model's file stands on this device (#44).
@@ -69,7 +70,7 @@ abstract interface class ModelManager {
   Future<void> delete(LlmModelSpec model);
 }
 
-/// A manager with no models, until #44 provides the real one.
+/// A manager with no models (tests, unsupported platforms).
 class NoModelManager implements ModelManager {
   const new();
 
@@ -90,9 +91,14 @@ class NoModelManager implements ModelManager {
   Future<void> delete(LlmModelSpec model) async {}
 }
 
-final Provider<ModelManager> modelManagerProvider = Provider<ModelManager>(
-  (ref) => const NoModelManager(),
-);
+/// The app's [ModelManager]: files in app storage ([FileModelManager]).
+final Provider<ModelManager> modelManagerProvider = Provider<ModelManager>((
+  ref,
+) {
+  final manager = FileModelManager();
+  ref.onDispose(manager.dispose);
+  return manager;
+});
 
 /// Live status of one model.
 final StreamProviderFamily<ModelStatus, LlmModelSpec> modelStatusProvider =
