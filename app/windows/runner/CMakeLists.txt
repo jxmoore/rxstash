@@ -9,6 +9,7 @@ project(runner LANGUAGES CXX)
 add_executable(${BINARY_NAME} WIN32
   "flutter_window.cpp"
   "main.cpp"
+  "memory_channel.cpp"
   "ocr_channel.cpp"
   "utils.cpp"
   "win32_window.cpp"

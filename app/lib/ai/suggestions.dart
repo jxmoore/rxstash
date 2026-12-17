@@ -42,6 +42,13 @@ class FieldSuggestion<T> {
         other.source != SuggestionSource.llm;
   }
 
+  FieldSuggestion<T> _scaled(double factor) => FieldSuggestion(
+    value: value,
+    confidence: (confidence * factor).clamp(0, 1),
+    source: source,
+    evidence: evidence,
+  );
+
   @override
   String toString() =>
       'FieldSuggestion($value, ${confidence.toStringAsFixed(2)}, '
@@ -56,6 +63,7 @@ class ReceiptSuggestions {
     this.description,
     this.amountCents,
     this.categoryId,
+    this.llmModelId,
   });
 
   static const ReceiptSuggestions empty = ReceiptSuggestions();
@@ -68,6 +76,9 @@ class ReceiptSuggestions {
 
   /// One of [defaultCategoryIds] (or a user-defined category id).
   final FieldSuggestion<String>? categoryId;
+
+  /// The local model's id when an LLM suggester contributed.
+  final String? llmModelId;
 
   bool get isEmpty =>
       serviceDate == null &&
@@ -84,6 +95,17 @@ class ReceiptSuggestions {
     description: _pick(description, other.description),
     amountCents: _pick(amountCents, other.amountCents),
     categoryId: _pick(categoryId, other.categoryId),
+    llmModelId: llmModelId ?? other.llmModelId,
+  );
+
+  /// Every field's confidence multiplied by [factor] (0..1).
+  ReceiptSuggestions scaled(double factor) => ReceiptSuggestions(
+    serviceDate: serviceDate?._scaled(factor),
+    provider: provider?._scaled(factor),
+    description: description?._scaled(factor),
+    amountCents: amountCents?._scaled(factor),
+    categoryId: categoryId?._scaled(factor),
+    llmModelId: llmModelId,
   );
 
   static FieldSuggestion<T>? _pick<T>(

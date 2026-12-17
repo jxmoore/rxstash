@@ -1,0 +1,86 @@
+{
+  "imageWidth": 1000,
+  "imageHeight": 480,
+  "lines": [
+    {
+      "text": "Walmart",
+      "left": 40.0,
+      "top": 20.0,
+      "width": 98.0,
+      "height": 30.0,
+      "confidence": 0.95
+    },
+    {
+      "text": "Save money. Live better.",
+      "left": 40.0,
+      "top": 64.0,
+      "width": 336.0,
+      "height": 30.0,
+      "confidence": 0.95
+    },
+    {
+      "text": "ST# 2281 OP# 00009 TE# 14",
+      "left": 40.0,
+      "top": 108.0,
+      "width": 350.0,
+      "height": 30.0,
+      "confidence": 0.95
+    },
+    {
+      "text": "EQUATE IBUPROFEN 200     7.88 F",
+      "left": 40.0,
+      "top": 152.0,
+      "width": 434.0,
+      "height": 30.0,
+      "confidence": 0.95
+    },
+    {
+      "text": "EQUATE ALLERGY 24HR     12.44 F",
+      "left": 40.0,
+      "top": 196.0,
+      "width": 434.0,
+      "height": 30.0,
+      "confidence": 0.95
+    },
+    {
+      "text": "BANANAS                  1.32 N",
+      "left": 40.0,
+      "top": 240.0,
+      "width": 434.0,
+      "height": 30.0,
+      "confidence": 0.95
+    },
+    {
+      "text": "SUBTOTAL                21.64",
+      "left": 40.0,
+      "top": 284.0,
+      "width": 406.0,
+      "height": 30.0,
+      "confidence": 0.95
+    },
+    {
+      "text": "TAX 1  7.000 %           1.42",
+      "left": 40.0,
+      "top": 328.0,
+      "width": 406.0,
+      "height": 30.0,
+      "confidence": 0.95
+    },
+    {
+      "text": "TOTAL                   23.06",
+      "left": 40.0,
+      "top": 372.0,
+      "width": 406.0,
+      "height": 30.0,
+      "confidence": 0.95
+    },
+    {
+      "text": "12/02/26   18:44:51",
+      "left": 40.0,
+      "top": 416.0,
+      "width": 266.0,
+      "height": 30.0,
+      "confidence": 0.95
+    }
+  ]
+}

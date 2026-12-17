@@ -837,8 +837,15 @@ String _fixZeros(String s) => s.replaceAllMapped(
 );
 
 String _cleanDesc(String s) {
-  var t = s;
-  for (final m in findAmounts(t).reversed) {
+  var t = s.trimRight();
+  final amounts = findAmounts(t);
+  // A single letter right after the last price is a tax flag (" 9.99 F");
+  // elsewhere a trailing letter belongs to the name ("Vitamin D").
+  if (amounts.isNotEmpty &&
+      RegExp(r'^\s+[A-Z]$').hasMatch(t.substring(amounts.last.end))) {
+    t = t.substring(0, amounts.last.end);
+  }
+  for (final m in amounts.reversed) {
     t = t.replaceRange(m.start, m.end, ' ');
   }
   for (final d in findDates(t).reversed) {
@@ -850,7 +857,6 @@ String _cleanDesc(String s) {
       .replaceAll(RegExp(r'[|*#$]'), ' ')
       .replaceAll(RegExp(r'\s+'), ' ')
       .trim()
-      .replaceAll(RegExp(r'\s[A-Z]$'), '') // Trailing tax flags like " F".
       .replaceAll(RegExp(r'^[-:,.\s]+|[-:,.\s]+$'), '');
 }
 

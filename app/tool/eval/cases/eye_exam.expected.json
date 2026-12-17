@@ -1,0 +1,7 @@
+{
+  "serviceDate": "2026-06-30",
+  "provider": "ClearView Optometry",
+  "description": "Eye exam, contact lens fitting",
+  "amountCents": 10000,
+  "categoryId": "vision"
+}

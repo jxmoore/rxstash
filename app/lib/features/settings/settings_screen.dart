@@ -45,13 +45,14 @@ class SettingsScreen extends StatelessWidget {
               subtitle: const Text('Pick up new scans automatically'),
               onTap: () => context.go(Routes.settingsImport),
             ),
-          const _Header('Coming later'),
-          const ListTile(
-            leading: Icon(Icons.auto_awesome_outlined),
-            title: Text('On-device suggestions'),
-            subtitle: Text('M3'),
-            enabled: false,
+          const _Header('Suggestions'),
+          ListTile(
+            leading: const Icon(Icons.auto_awesome_outlined),
+            title: const Text('On-device suggestions'),
+            subtitle: const Text('Text recognition and the local AI model'),
+            onTap: () => context.go(Routes.settingsAi),
           ),
+          const _Header('Coming later'),
           const ListTile(
             leading: Icon(Icons.cloud_outlined),
             title: Text('OneDrive sync'),

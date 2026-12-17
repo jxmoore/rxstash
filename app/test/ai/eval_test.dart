@@ -8,6 +8,7 @@ import 'package:rxstash/ai/suggestions.dart';
 
 import '../../tool/eval/eval.dart';
 import '../test_temp.dart';
+import 'llm/fake_llm.dart';
 
 void main() {
   final fixtures = Directory('test/ai/fixtures');
@@ -66,6 +67,90 @@ void main() {
   test('suggesterByName', () {
     expect(suggesterByName('heuristic'), isA<HeuristicSuggester>());
     expect(() => suggesterByName('nope'), throwsArgumentError);
+    // The model ones need a model.
+    expect(() => suggesterByName('llm'), throwsArgumentError);
+    expect(
+      suggesterByName('merged', llmRuntime: FakeLlmRuntime()),
+      isA<MergedSuggester>(),
+    );
+  });
+
+  test('llm and merged share one model run per case', () async {
+    final cases = loadCases(fixtures);
+    // A model that gets every amount right and nothing else.
+    final amounts = {
+      for (final c in cases) c.ocr.text: c.expected.amountCents! / 100,
+    };
+    final runtime = FakeLlmRuntime(
+      delay: const Duration(milliseconds: 5),
+      reply: (user) {
+        final amount = amounts.entries
+            .firstWhere((e) => user.contains(e.key.split('\n').first))
+            .value;
+        return jsonEncode({'amount': amount});
+      },
+    );
+    final suggesters = EvalSuggesters(
+      llmRuntime: runtime,
+      modelId: 'fake',
+      clock: () => DateTime(2026, 12, 15),
+    );
+
+    final llm = await runEval(cases, suggesters.byName('llm'));
+    final merged = await runEval(cases, suggesters.byName('merged'));
+
+    expect(runtime.users, hasLength(cases.length));
+    expect(llm.fields['amountCents']!.correct, cases.length);
+    expect(llm.fields['provider']!.correct, 0);
+    expect(llm.cases.first.suggestions.llmModelId, 'fake');
+    // Merged keeps the heuristics' other fields.
+    expect(merged.fields['provider']!.correct, greaterThanOrEqualTo(5));
+    expect(merged.fields['amountCents']!.correct, cases.length);
+    // Merged reports the model's time, not the cached replay's.
+    for (var i = 0; i < cases.length; i++) {
+      expect(merged.cases[i].latency, llm.cases[i].latency);
+      expect(
+        llm.cases[i].latency,
+        greaterThanOrEqualTo(const Duration(milliseconds: 5)),
+      );
+    }
+    expect(llm.meanLatencyMs, greaterThanOrEqualTo(5));
+    expect(llm.format(), contains('Latency per receipt: mean'));
+    expect(llm.toJson()['latencyMs'], containsPair('p90', isA<int>()));
+  });
+
+  test('a failing model is reported per case, not fatal', () async {
+    final cases = loadCases(fixtures);
+    final runtime = FakeLlmRuntime(reply: (_) => 'not json');
+    final suggesters = EvalSuggesters(llmRuntime: runtime);
+    final llm = await runEval(cases, suggesters.byName('llm'));
+    expect(llm.errorCount, cases.length);
+    expect(llm.cases.first.error, contains('FormatException'));
+    expect(llm.format(), contains('Errors (6)'));
+    // Merged falls back to the heuristics, like the app.
+    final merged = await runEval(cases, suggesters.byName('merged'));
+    expect(merged.errorCount, 0);
+    expect(merged.fields['amountCents']!.correct, greaterThanOrEqualTo(5));
+  });
+
+  test('latency percentiles use nearest rank', () {
+    final report = EvalReport(
+      suggester: 'x',
+      fields: const {},
+      cases: [
+        for (final ms in [30, 10, 20, 40, 50, 60, 70, 80, 90, 100])
+          CaseResult(
+            name: '$ms',
+            suggestions: ReceiptSuggestions.empty,
+            misses: const {},
+            latency: Duration(milliseconds: ms),
+          ),
+      ],
+    );
+    expect(report.meanLatencyMs, 55);
+    expect(report.latencyPercentileMs(0.9), 90);
+    expect(report.latencyPercentileMs(0.5), 50);
+    expect(report.latencyPercentileMs(1), 100);
   });
 
   test('provider matching', () {

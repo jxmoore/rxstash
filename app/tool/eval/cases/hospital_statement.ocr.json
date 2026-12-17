@@ -1,0 +1,94 @@
+{
+  "imageWidth": 1000,
+  "imageHeight": 524,
+  "lines": [
+    {
+      "text": "MERCY GENERAL HOSPITAL",
+      "left": 40.0,
+      "top": 20.0,
+      "width": 308.0,
+      "height": 30.0,
+      "confidence": 0.95
+    },
+    {
+      "text": "Patient Statement",
+      "left": 40.0,
+      "top": 64.0,
+      "width": 238.0,
+      "height": 30.0,
+      "confidence": 0.95
+    },
+    {
+      "text": "Statement Date: 12/05/2026",
+      "left": 40.0,
+      "top": 108.0,
+      "width": 364.0,
+      "height": 30.0,
+      "confidence": 0.95
+    },
+    {
+      "text": "Account # 88213-44",
+      "left": 40.0,
+      "top": 152.0,
+      "width": 252.0,
+      "height": 30.0,
+      "confidence": 0.95
+    },
+    {
+      "text": "Date of Service  Description          Charges",
+      "left": 40.0,
+      "top": 196.0,
+      "width": 630.0,
+      "height": 30.0,
+      "confidence": 0.95
+    },
+    {
+      "text": "10/14/2026  ER VISIT LEVEL 3     1,240.00",
+      "left": 40.0,
+      "top": 240.0,
+      "width": 574.0,
+      "height": 30.0,
+      "confidence": 0.95
+    },
+    {
+      "text": "10/14/2026  CT HEAD W/O CONTRAST  2,310.00",
+      "left": 40.0,
+      "top": 284.0,
+      "width": 588.0,
+      "height": 30.0,
+      "confidence": 0.95
+    },
+    {
+      "text": "Insurance Payments            -2,684.50",
+      "left": 40.0,
+      "top": 328.0,
+      "width": 546.0,
+      "height": 30.0,
+      "confidence": 0.95
+    },
+    {
+      "text": "Contractual Adjustment          -412.00",
+      "left": 40.0,
+      "top": 372.0,
+      "width": 546.0,
+      "height": 30.0,
+      "confidence": 0.95
+    },
+    {
+      "text": "Patient Balance Due            453.50",
+      "left": 40.0,
+      "top": 416.0,
+      "width": 518.0,
+      "height": 30.0,
+      "confidence": 0.95
+    },
+    {
+      "text": "Please pay by 01/04/2027",
+      "left": 40.0,
+      "top": 460.0,
+      "width": 336.0,
+      "height": 30.0,
+      "confidence": 0.95
+    }
+  ]
+}

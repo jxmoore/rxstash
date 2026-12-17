@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
+import 'package:rxstash/ai/ai_settings.dart';
 
 /// Watched-folder import settings (#58).
 @immutable
@@ -84,6 +85,18 @@ class AppSettingsStore {
 
   Future<void> writeWatchedFolder(WatchedFolderSettings settings) =>
       _update((all) => all[_watchedFolderKey] = settings.toJson());
+
+  static const _aiKey = 'ai';
+
+  Future<AiSettings> readAi() async {
+    final value = (await _readAll())[_aiKey];
+    return value is Map<String, Object?>
+        ? AiSettings.fromJson(value)
+        : const AiSettings();
+  }
+
+  Future<void> writeAi(AiSettings settings) =>
+      _update((all) => all[_aiKey] = settings.toJson());
 
   Future<Map<String, Object?>> _readAll() async {
     try {

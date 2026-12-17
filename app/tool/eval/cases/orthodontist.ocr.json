@@ -1,0 +1,70 @@
+{
+  "imageWidth": 1000,
+  "imageHeight": 392,
+  "lines": [
+    {
+      "text": "Bright Smiles Orthodontics",
+      "left": 40.0,
+      "top": 20.0,
+      "width": 364.0,
+      "height": 30.0,
+      "confidence": 0.95
+    },
+    {
+      "text": "Payment Receipt",
+      "left": 40.0,
+      "top": 64.0,
+      "width": 210.0,
+      "height": 30.0,
+      "confidence": 0.95
+    },
+    {
+      "text": "Receipt Date: 05/12/2026",
+      "left": 40.0,
+      "top": 108.0,
+      "width": 336.0,
+      "height": 30.0,
+      "confidence": 0.95
+    },
+    {
+      "text": "Treatment: Comprehensive Orthodontics",
+      "left": 40.0,
+      "top": 152.0,
+      "width": 518.0,
+      "height": 30.0,
+      "confidence": 0.95
+    },
+    {
+      "text": "Contract Total        $5,400.00",
+      "left": 40.0,
+      "top": 196.0,
+      "width": 434.0,
+      "height": 30.0,
+      "confidence": 0.95
+    },
+    {
+      "text": "Monthly Payment          $225.00",
+      "left": 40.0,
+      "top": 240.0,
+      "width": 448.0,
+      "height": 30.0,
+      "confidence": 0.95
+    },
+    {
+      "text": "Remaining Balance      $3,150.00",
+      "left": 40.0,
+      "top": 284.0,
+      "width": 448.0,
+      "height": 30.0,
+      "confidence": 0.95
+    },
+    {
+      "text": "Thank you!",
+      "left": 40.0,
+      "top": 328.0,
+      "width": 140.0,
+      "height": 30.0,
+      "confidence": 0.95
+    }
+  ]
+}

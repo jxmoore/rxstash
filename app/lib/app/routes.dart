@@ -43,6 +43,9 @@ abstract final class Routes {
   /// Watched-folder import settings, Windows only (#58).
   static const String settingsImport = '/settings/import';
 
+  /// On-device AI settings (#47).
+  static const String settingsAi = '/settings/ai';
+
   /// Detail of one receipt. On wide windows it shows next to the list.
   static String receiptDetail(String id) =>
       '$receipts/${Uri.encodeComponent(id)}';

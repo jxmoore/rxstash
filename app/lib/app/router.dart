@@ -11,6 +11,7 @@ import '../features/receipts/receipt_detail_screen.dart';
 import '../features/receipts/receipt_edit_screen.dart';
 import '../features/reimburse/batch_detail_screen.dart';
 import '../features/reimburse/reimburse_screen.dart';
+import '../features/settings/ai_settings_screen.dart';
 import '../features/settings/categories_screen.dart';
 import '../features/settings/import_settings_screen.dart';
 import '../features/settings/settings_screen.dart';
@@ -124,6 +125,10 @@ GoRouter createAppRouter({String initialLocation = Routes.home}) {
                   GoRoute(
                     path: 'import',
                     builder: (context, state) => const ImportSettingsScreen(),
+                  ),
+                  GoRoute(
+                    path: 'ai',
+                    builder: (context, state) => const AiSettingsScreen(),
                   ),
                 ],
               ),

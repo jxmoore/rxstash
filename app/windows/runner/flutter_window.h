@@ -6,6 +6,7 @@
 
 #include <memory>
 
+#include "memory_channel.h"
 #include "ocr_channel.h"
 #include "win32_window.h"
 
@@ -32,6 +33,9 @@ class FlutterWindow : public Win32Window {
 
   // The "rxstash/ocr" channel (Windows.Media.Ocr, #40).
   std::unique_ptr<OcrChannel> ocr_channel_;
+
+  // The "rxstash/memory" channel (free memory for the local LLM, #47).
+  std::unique_ptr<MemoryChannel> memory_channel_;
 };
 
 #endif  // RUNNER_FLUTTER_WINDOW_H_
