@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:rxstash/ai/ai_settings.dart';
 import 'package:rxstash/ai/heuristic_parser.dart';
+import 'package:rxstash/ai/llm/llm_health.dart';
 import 'package:rxstash/ai/llm/llm_suggester.dart';
 import 'package:rxstash/ai/ocr.dart';
 import 'package:rxstash/ai/suggestions.dart';
@@ -171,7 +172,8 @@ OcrResult concatenatePages(List<OcrResult> pages) {
 
 /// The app's [SuggestionService], built from the AI settings (#47): off
 /// suggests nothing; otherwise OCR and the rule-based parser, plus the
-/// local LLM when [llmSuggesterProvider] offers one.
+/// local LLM when [llmSuggesterProvider] offers one and it hasn't been too
+/// slow ([llmHealthProvider]).
 ///
 /// While the settings load, the heuristics-only service is used.
 final Provider<SuggestionService> suggestionServiceProvider =
@@ -179,7 +181,11 @@ final Provider<SuggestionService> suggestionServiceProvider =
       final mode =
           ref.watch(aiSettingsProvider).value?.mode ?? AiMode.heuristics;
       if (mode == AiMode.off) return SuggestionService.disabled();
-      final llm = mode == AiMode.llm ? ref.watch(llmSuggesterProvider) : null;
+      // After repeated slow runs the LLM is skipped for this session.
+      final fellBack = ref.watch(llmHealthProvider.select((h) => h.fellBack));
+      final llm = mode == AiMode.llm && !fellBack
+          ? ref.watch(llmSuggesterProvider)
+          : null;
       return SuggestionService(
         ref.watch(ocrEngineProvider),
         slowSuggesters: [?llm],
