@@ -1,7 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:rxstash/ai/ai_settings.dart';
+import 'package:rxstash/ai/suggestion_service.dart';
+import 'package:rxstash/ai/suggestions.dart';
 import 'package:rxstash/app/breakpoints.dart';
 import 'package:rxstash/app/routes.dart';
 import 'package:rxstash/data/duplicate_matcher.dart';
@@ -13,9 +18,12 @@ import 'package:rxstash/domain/receipt_validation.dart';
 import 'package:rxstash/features/capture/capture_source.dart';
 import 'package:rxstash/features/capture/new_receipt_draft.dart';
 import 'package:rxstash/features/receipts/duplicates/duplicate_dialog.dart';
+import 'package:rxstash/features/receipts/edit/ai_prefill.dart';
 import 'package:rxstash/features/receipts/edit/money_input.dart';
 import 'package:rxstash/features/receipts/edit/receipt_form_values.dart';
 import 'package:rxstash/features/receipts/edit/service_date_field.dart';
+import 'package:rxstash/features/receipts/edit/suggested_field.dart';
+import 'package:rxstash/features/receipts/edit/suggestion_images.dart';
 import 'package:rxstash/features/receipts/edit/suggestion_list.dart';
 import 'package:rxstash/features/receipts/edit/suggestions.dart';
 import 'package:rxstash/features/receipts/edit/tag_field.dart';
@@ -91,6 +99,16 @@ class _ReceiptEditorState extends ConsumerState<ReceiptEditor> {
   /// saving doesn't ask about them again.
   final Set<String> _acknowledgedDuplicates = {};
 
+  /// Fields filled from on-device suggestions (#46), for a new receipt.
+  final PrefillTracker _prefill = PrefillTracker();
+  PrefillStatus _prefillStatus = PrefillStatus.idle;
+  StreamSubscription<ReceiptSuggestions>? _prefillSub;
+  SuggestionImages? _prefillImages;
+
+  /// Set while a suggestion is written into a field, so the change isn't
+  /// taken for the user's.
+  bool _writingSuggestion = false;
+
   @override
   void initState() {
     super.initState();
@@ -112,6 +130,159 @@ class _ReceiptEditorState extends ConsumerState<ReceiptEditor> {
     if (widget.isNew && _attachments.any((a) => a.phash != null)) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _checkCapture());
     }
+    if (widget.isNew && _attachments.isNotEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _startPrefill());
+    }
+  }
+
+  /// Reads the new receipt's pages in the background and fills the fields
+  /// the user hasn't touched with suggestions (#46). The form stays usable
+  /// meanwhile; nothing is saved until the user presses Save.
+  Future<void> _startPrefill() async {
+    if (!mounted) return;
+    try {
+      // So "off" is honoured even right after launch.
+      await ref.read(aiSettingsProvider.future);
+    } on Object catch (e) {
+      debugPrint('AI settings unavailable: $e');
+    }
+    if (!mounted || _done) return;
+    final SuggestionService service;
+    try {
+      service = ref.read(suggestionServiceProvider);
+    } on Object catch (e) {
+      debugPrint('Suggestions unavailable: $e');
+      return;
+    }
+    if (!service.isEnabled) return;
+    setState(() => _prefillStatus = PrefillStatus.reading);
+    final images = await ref
+        .read(suggestionImageSourceProvider)
+        .prepare(_id, _attachments);
+    if (!mounted || _done || images.paths.isEmpty) {
+      await images.dispose();
+      if (mounted) setState(() => _prefillStatus = PrefillStatus.idle);
+      return;
+    }
+    _prefillImages = images;
+    var emissions = 0;
+    void finish() {
+      _prefillImages = null;
+      unawaited(images.dispose());
+      if (mounted) setState(() => _prefillStatus = PrefillStatus.idle);
+    }
+
+    _prefillSub = service
+        .suggestProgressively(images.paths)
+        .listen(
+          (suggestions) {
+            emissions++;
+            _applySuggestions(suggestions);
+            if (!mounted) return;
+            setState(() {
+              _prefillStatus = emissions == 1 && service.hasSlowSuggesters
+                  ? PrefillStatus.refining
+                  : PrefillStatus.idle;
+            });
+          },
+          onDone: finish,
+          onError: (Object e) {
+            debugPrint('Suggestions failed: $e');
+            finish();
+          },
+          cancelOnError: true,
+        );
+  }
+
+  /// The values [PrefillTracker] compares, from form [values].
+  Map<String, Object?> _prefillValues(ReceiptFormValues values) => {
+    PrefillFields.serviceDate: values.serviceDate,
+    PrefillFields.provider: values.provider.trim(),
+    PrefillFields.description: values.description.trim(),
+    PrefillFields.amountCents: values.amountCents,
+    PrefillFields.category: values.category,
+  };
+
+  /// [s] in the form's terms, leaving out values the form can't take
+  /// (future dates, unknown or hidden categories, non-positive amounts).
+  Map<String, ProposedValue> _proposals(ReceiptSuggestions s) {
+    final out = <String, ProposedValue>{};
+    if (s.serviceDate case final d?) {
+      final date = DateTime.utc(d.value.year, d.value.month, d.value.day);
+      if (!date.isAfter(todayAsServiceDate()) &&
+          date.year >= firstServiceDate.year) {
+        out[PrefillFields.serviceDate] = ProposedValue(date, d.source);
+      }
+    }
+    for (final (field, suggestion) in [
+      (PrefillFields.provider, s.provider),
+      (PrefillFields.description, s.description),
+    ]) {
+      final text = suggestion?.value.trim() ?? '';
+      if (text.isNotEmpty) {
+        out[field] = ProposedValue(text, suggestion!.source);
+      }
+    }
+    if (s.amountCents case final a? when a.value > 0) {
+      out[PrefillFields.amountCents] = ProposedValue(a.value, a.source);
+    }
+    if (s.categoryId case final c?) {
+      final visible = ref.read(categoryLookupProvider).visible;
+      if (visible.any((cat) => cat.id == c.value)) {
+        out[PrefillFields.category] = ProposedValue(c.value, c.source);
+      }
+    }
+    return out;
+  }
+
+  void _applySuggestions(ReceiptSuggestions suggestions) {
+    if (!mounted || _saving || _done) return;
+    _prefill
+        .offer(
+          proposed: _proposals(suggestions),
+          current: _prefillValues(_values),
+          initial: _prefillValues(_initial),
+          llmModelId: suggestions.llmModelId,
+        )
+        .forEach(_writeField);
+    setState(() {});
+  }
+
+  /// Puts [value] (in [PrefillTracker] terms) into [field] without
+  /// counting it as the user's edit.
+  void _writeField(String field, Object? value) {
+    _writingSuggestion = true;
+    try {
+      switch (field) {
+        case PrefillFields.serviceDate:
+          if (value is DateTime) {
+            _serviceDate = value;
+            _clearError(serviceDateField);
+          }
+        case PrefillFields.provider:
+          _provider.text = value is String ? value : '';
+        case PrefillFields.description:
+          _description.text = value is String ? value : '';
+        case PrefillFields.amountCents:
+          _amount.text = value is int ? formatCentsForInput(value) : '';
+        case PrefillFields.category:
+          if (value is String) _category = value;
+      }
+    } finally {
+      _writingSuggestion = false;
+    }
+  }
+
+  void _acceptSuggestion(String field) =>
+      setState(() => _prefill.accept(field));
+
+  void _acceptAllSuggestions() => setState(_prefill.acceptAll);
+
+  /// Puts back what [field] held before the suggestion.
+  void _dismissSuggestion(String field) {
+    final applied = _prefill.dismiss(field);
+    if (applied != null) _writeField(field, applied.previous);
+    setState(() {});
   }
 
   /// Right after capture, warns about receipts with a near-identical
@@ -170,7 +341,9 @@ class _ReceiptEditorState extends ConsumerState<ReceiptEditor> {
       if (controller.text == last) return;
       last = controller.text;
       setState(() {
-        if (field != null) _clearError(field);
+        if (field == null) return;
+        _clearError(field);
+        if (!_writingSuggestion) _prefill.userEdited(field);
       });
     });
     return controller;
@@ -178,6 +351,8 @@ class _ReceiptEditorState extends ConsumerState<ReceiptEditor> {
 
   @override
   void dispose() {
+    unawaited(_prefillSub?.cancel());
+    unawaited(_prefillImages?.dispose());
     _provider.dispose();
     _description.dispose();
     _amount.dispose();
@@ -223,11 +398,13 @@ class _ReceiptEditorState extends ConsumerState<ReceiptEditor> {
     final values = _values;
     final original = widget.original;
     final candidate = original == null
-        ? values.toNewReceipt(
-            id: _id,
-            now: DateTime.now().toUtc(),
-            attachments: _attachments,
-          )
+        ? values
+              .toNewReceipt(
+                id: _id,
+                now: DateTime.now().toUtc(),
+                attachments: _attachments,
+              )
+              .copyWith(ai: _prefill.aiInfo(_prefillValues(values)))
         : values.applyTo(original).copyWith(attachments: _attachments);
 
     final errors = validateForm(values, candidate);
@@ -477,14 +654,33 @@ class _ReceiptEditorState extends ConsumerState<ReceiptEditor> {
         ref.watch(knownProvidersProvider).value ?? const <String>[];
     final enabled = !_saving;
 
-    final dateInput = ServiceDateField(
-      value: _serviceDate,
-      errorText: _errors[serviceDateField],
-      enabled: enabled,
-      onChanged: (date) => setState(() {
-        _serviceDate = date;
-        _clearError(serviceDateField);
-      }),
+    InputDecoration decorate(String field, InputDecoration base) =>
+        _prefill.isPending(field) ? suggestedDecoration(context, base) : base;
+    Widget suggested(String field, String label, Widget child) =>
+        SuggestedField(
+          field: field,
+          label: label,
+          suggested: _prefill.isPending(field) && enabled,
+          source: _prefill.appliedTo(field)?.source,
+          onAccept: () => _acceptSuggestion(field),
+          onDismiss: () => _dismissSuggestion(field),
+          child: child,
+        );
+
+    final dateInput = suggested(
+      PrefillFields.serviceDate,
+      'Service date',
+      ServiceDateField(
+        value: _serviceDate,
+        errorText: _errors[serviceDateField],
+        enabled: enabled,
+        decorate: (base) => decorate(PrefillFields.serviceDate, base),
+        onChanged: (date) => setState(() {
+          _serviceDate = date;
+          _clearError(serviceDateField);
+          _prefill.userEdited(PrefillFields.serviceDate);
+        }),
+      ),
     );
     final amountInput = TextField(
       key: const Key('receipt-amount'),
@@ -496,12 +692,15 @@ class _ReceiptEditorState extends ConsumerState<ReceiptEditor> {
       inputFormatters: [
         FilteringTextInputFormatter.allow(RegExp(r'[0-9.,$ ]')),
       ],
-      decoration: InputDecoration(
-        labelText: 'Amount',
-        hintText: '0.00',
-        prefixText: r'$ ',
-        border: const OutlineInputBorder(),
-        errorText: _errors[amountField],
+      decoration: decorate(
+        PrefillFields.amountCents,
+        InputDecoration(
+          labelText: 'Amount',
+          hintText: '0.00',
+          prefixText: r'$ ',
+          border: const OutlineInputBorder(),
+          errorText: _errors[amountField],
+        ),
       ),
     );
     final providerInput = RawAutocomplete<String>(
@@ -520,11 +719,14 @@ class _ReceiptEditorState extends ConsumerState<ReceiptEditor> {
             enabled: enabled,
             textCapitalization: TextCapitalization.words,
             textInputAction: TextInputAction.next,
-            decoration: InputDecoration(
-              labelText: 'Provider',
-              hintText: 'Pharmacy, clinic, doctor…',
-              border: const OutlineInputBorder(),
-              errorText: _errors[providerField],
+            decoration: decorate(
+              PrefillFields.provider,
+              InputDecoration(
+                labelText: 'Provider',
+                hintText: 'Pharmacy, clinic, doctor…',
+                border: const OutlineInputBorder(),
+                errorText: _errors[providerField],
+              ),
             ),
             onEditingComplete: () {
               onFieldSubmitted();
@@ -539,27 +741,36 @@ class _ReceiptEditorState extends ConsumerState<ReceiptEditor> {
       enabled: enabled,
       textCapitalization: TextCapitalization.sentences,
       textInputAction: TextInputAction.next,
-      decoration: InputDecoration(
-        labelText: 'Description',
-        hintText: 'What it was for',
-        border: const OutlineInputBorder(),
-        errorText: _errors[descriptionField],
+      decoration: decorate(
+        PrefillFields.description,
+        InputDecoration(
+          labelText: 'Description',
+          hintText: 'What it was for',
+          border: const OutlineInputBorder(),
+          errorText: _errors[descriptionField],
+        ),
       ),
     );
     final categoryInput = DropdownButtonFormField<String>(
       key: const Key('receipt-category'),
       initialValue: _category,
       isExpanded: true,
-      decoration: const InputDecoration(
-        labelText: 'Category',
-        border: OutlineInputBorder(),
+      decoration: decorate(
+        PrefillFields.category,
+        const InputDecoration(
+          labelText: 'Category',
+          border: OutlineInputBorder(),
+        ),
       ),
       items: [
         for (final c in ref.watch(categoryLookupProvider).choicesFor(_category))
           DropdownMenuItem(value: c.id, child: Text(c.label)),
       ],
       onChanged: enabled
-          ? (c) => setState(() => _category = c ?? _category)
+          ? (c) => setState(() {
+              _category = c ?? _category;
+              _prefill.userEdited(PrefillFields.category);
+            })
           : null,
     );
     final paymentInput = DropdownButtonFormField<PaymentMethod>(
@@ -646,15 +857,49 @@ class _ReceiptEditorState extends ConsumerState<ReceiptEditor> {
                       onReorder: _reorderPages,
                     ),
                     const SizedBox(height: 16),
+                    if (_prefillStatus != PrefillStatus.idle ||
+                        _prefill.pending.isNotEmpty) ...[
+                      PrefillBanner(
+                        status: _prefillStatus,
+                        pendingCount: _prefill.pending.length,
+                        onAcceptAll: enabled ? _acceptAllSuggestions : null,
+                      ),
+                      const SizedBox(height: 16),
+                    ],
                     if (_otherErrors.isNotEmpty) ...[
                       _ErrorBanner(messages: _otherErrors),
                       const SizedBox(height: 16),
                     ],
-                    pair(dateInput, amountInput),
+                    pair(
+                      dateInput,
+                      suggested(
+                        PrefillFields.amountCents,
+                        'Amount',
+                        amountInput,
+                      ),
+                    ),
                     const SizedBox(height: 16),
-                    pair(providerInput, descriptionInput),
+                    pair(
+                      suggested(
+                        PrefillFields.provider,
+                        'Provider',
+                        providerInput,
+                      ),
+                      suggested(
+                        PrefillFields.description,
+                        'Description',
+                        descriptionInput,
+                      ),
+                    ),
                     const SizedBox(height: 16),
-                    pair(categoryInput, paymentInput),
+                    pair(
+                      suggested(
+                        PrefillFields.category,
+                        'Category',
+                        categoryInput,
+                      ),
+                      paymentInput,
+                    ),
                     const SizedBox(height: 16),
                     notesInput,
                     const SizedBox(height: 16),

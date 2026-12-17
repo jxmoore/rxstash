@@ -458,6 +458,31 @@ void main() {
       );
     });
 
+    test('trailing letters and strengths stay; tax flags go', () {
+      final ocr = ocrRows([
+        [('CVS', 40)],
+        [('VITAMIN D', 40), ('9.99', 760)],
+        [('VITAMIN B12', 40), ('5.49', 760)],
+        [('TOTAL', 40), ('15.48', 760)],
+      ]);
+      expect(
+        suggestDescription(ocr, categoryId: 'otc')!.value,
+        'Vitamin D, Vitamin B12',
+      );
+      for (final (line, expected) in [
+        (r'Product: Vitamin C 500mg  $8.99 T', 'Vitamin C 500mg'),
+        ('Product: Vitamin D3', 'Vitamin D3'),
+        ('Product: Vitamin D', 'Vitamin D'),
+        (r'Product: Vitamin D  $4.99', 'Vitamin D'),
+      ]) {
+        expect(
+          suggestDescription(ocrOf([line]))?.value,
+          expected,
+          reason: line,
+        );
+      }
+    });
+
     test('service lines, codes and prices stripped', () {
       expect(
         suggestDescription(

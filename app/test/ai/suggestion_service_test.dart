@@ -62,6 +62,29 @@ class FixedSuggester implements Suggester {
   }
 }
 
+/// Answers once [release] completes (never, if it doesn't).
+class GatedSuggester implements Suggester {
+  new(this.result);
+
+  final ReceiptSuggestions result;
+  final Completer<void> release = Completer<void>();
+
+  @override
+  Future<ReceiptSuggestions> suggest(OcrResult ocr) async {
+    await release.future;
+    return result;
+  }
+}
+
+const ReceiptSuggestions llmProvider = ReceiptSuggestions(
+  provider: FieldSuggestion(
+    value: 'CVS',
+    confidence: 0.99,
+    source: SuggestionSource.llm,
+  ),
+  llmModelId: 'tiny-model',
+);
+
 final DateTime now = DateTime(2026, 12, 15);
 
 final OcrResult page1 = ocrOf([
@@ -183,5 +206,113 @@ void main() {
       'a.jpg',
     ]);
     expect(s.isEmpty, isTrue);
+  });
+
+  group('suggestProgressively', () {
+    test('emits the fast result first, then the merged slow one', () async {
+      final slow = GatedSuggester(llmProvider);
+      final service = SuggestionService(
+        MapOcrEngine({'a.jpg': page1, 'b.jpg': page2}),
+        suggesters: [heuristic()],
+        slowSuggesters: [slow],
+      );
+      expect(service.hasSlowSuggesters, isTrue);
+      final seen = <ReceiptSuggestions>[];
+      final done = Completer<void>();
+      service
+          .suggestProgressively(['a.jpg', 'b.jpg'])
+          .listen(seen.add, onDone: done.complete);
+
+      await pumpEventQueue();
+      expect(seen, hasLength(1));
+      expect(seen.first.provider!.value, 'CVS Pharmacy');
+      expect(seen.first.provider!.source, SuggestionSource.heuristic);
+      expect(seen.first.llmModelId, isNull);
+      expect(done.isCompleted, isFalse);
+
+      slow.release.complete();
+      await done.future;
+      expect(seen, hasLength(2));
+      expect(seen.last.provider!.value, 'CVS');
+      expect(seen.last.provider!.source, SuggestionSource.llm);
+      expect(seen.last.llmModelId, 'tiny-model');
+      // Fields the slow pass didn't touch keep the fast values.
+      expect(seen.last.amountCents!.value, 1250);
+    });
+
+    test('a slow suggester that times out leaves only the fast result', () {
+      final service = SuggestionService(
+        MapOcrEngine({'a.jpg': page1}),
+        suggesters: [heuristic()],
+        slowSuggesters: [GatedSuggester(llmProvider)],
+        slowTimeout: const Duration(milliseconds: 50),
+      );
+      expect(
+        service.suggestProgressively(['a.jpg']),
+        emitsInOrder([
+          isA<ReceiptSuggestions>().having(
+            (s) => s.provider?.value,
+            'provider',
+            'CVS Pharmacy',
+          ),
+          emitsDone,
+        ]),
+      );
+    });
+
+    test('a slow pass that finds nothing adds no second emission', () {
+      final service = SuggestionService(
+        MapOcrEngine({'a.jpg': page1}),
+        suggesters: [heuristic()],
+        slowSuggesters: [FixedSuggester(ReceiptSuggestions.empty)],
+      );
+      expect(
+        service.suggestProgressively(['a.jpg']),
+        emitsInOrder([isA<ReceiptSuggestions>(), emitsDone]),
+      );
+    });
+
+    test('only the slow pass finding something emits once', () {
+      final service = SuggestionService(
+        MapOcrEngine({'a.jpg': page1}),
+        suggesters: [FixedSuggester(ReceiptSuggestions.empty)],
+        slowSuggesters: [FixedSuggester(llmProvider)],
+      );
+      expect(
+        service.suggestProgressively(['a.jpg']),
+        emitsInOrder([
+          isA<ReceiptSuggestions>().having(
+            (s) => s.llmModelId,
+            'llmModelId',
+            'tiny-model',
+          ),
+          emitsDone,
+        ]),
+      );
+    });
+
+    test('nothing found emits nothing', () {
+      final blank = SuggestionService(
+        MapOcrEngine({}),
+        suggesters: [heuristic()],
+        slowSuggesters: [FixedSuggester(llmProvider)],
+      );
+      expect(blank.suggestProgressively(['blank.jpg']), emitsDone);
+      final nothing = SuggestionService(
+        MapOcrEngine({
+          'a.jpg': ocrOf(['zzz']),
+        }),
+        suggesters: [FixedSuggester(ReceiptSuggestions.empty)],
+        slowSuggesters: [FixedSuggester(ReceiptSuggestions.empty)],
+      );
+      expect(nothing.suggestProgressively(['a.jpg']), emitsDone);
+      expect(blank.suggestProgressively([]), emitsDone);
+    });
+
+    test('a disabled service emits nothing and runs no OCR', () {
+      final service = SuggestionService.disabled();
+      expect(service.isEnabled, isFalse);
+      expect(service.suggestProgressively(['a.jpg']), emitsDone);
+    });
   });
 }

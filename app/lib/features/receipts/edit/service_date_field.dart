@@ -14,6 +14,7 @@ class ServiceDateField extends StatelessWidget {
     this.errorText,
     this.focusNode,
     this.enabled = true,
+    this.decorate,
     super.key,
   });
 
@@ -25,6 +26,9 @@ class ServiceDateField extends StatelessWidget {
   final String? errorText;
   final FocusNode? focusNode;
   final bool enabled;
+
+  /// Restyles the field's decoration (e.g. as a suggestion).
+  final InputDecoration Function(InputDecoration base)? decorate;
 
   Future<void> _pick(BuildContext context) async {
     final today = todayAsServiceDate();
@@ -45,6 +49,17 @@ class ServiceDateField extends StatelessWidget {
     }
   }
 
+  InputDecoration get _decoration {
+    final base = InputDecoration(
+      labelText: 'Service date',
+      border: const OutlineInputBorder(),
+      errorText: errorText,
+      enabled: enabled,
+      suffixIcon: const Icon(Icons.calendar_today_outlined),
+    );
+    return decorate?.call(base) ?? base;
+  }
+
   @override
   Widget build(BuildContext context) {
     final text = DateFormat.yMMMd().format(value);
@@ -56,16 +71,7 @@ class ServiceDateField extends StatelessWidget {
         focusNode: focusNode,
         onTap: enabled ? () => _pick(context) : null,
         borderRadius: BorderRadius.circular(4),
-        child: InputDecorator(
-          decoration: InputDecoration(
-            labelText: 'Service date',
-            border: const OutlineInputBorder(),
-            errorText: errorText,
-            enabled: enabled,
-            suffixIcon: const Icon(Icons.calendar_today_outlined),
-          ),
-          child: Text(text),
-        ),
+        child: InputDecorator(decoration: _decoration, child: Text(text)),
       ),
     );
   }
