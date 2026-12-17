@@ -1,0 +1,86 @@
+{
+  "imageWidth": 1000,
+  "imageHeight": 480,
+  "lines": [
+    {
+      "text": "Labcorp",
+      "left": 40.0,
+      "top": 20.0,
+      "width": 98.0,
+      "height": 30.0,
+      "confidence": 0.95
+    },
+    {
+      "text": "Invoice Date 11/30/2026",
+      "left": 40.0,
+      "top": 64.0,
+      "width": 322.0,
+      "height": 30.0,
+      "confidence": 0.95
+    },
+    {
+      "text": "Invoice # 55102291",
+      "left": 40.0,
+      "top": 108.0,
+      "width": 252.0,
+      "height": 30.0,
+      "confidence": 0.95
+    },
+    {
+      "text": "Date of Service: 11/02/2026",
+      "left": 40.0,
+      "top": 152.0,
+      "width": 378.0,
+      "height": 30.0,
+      "confidence": 0.95
+    },
+    {
+      "text": "Lipid Panel",
+      "left": 40.0,
+      "top": 196.0,
+      "width": 154.0,
+      "height": 30.0,
+      "confidence": 0.95
+    },
+    {
+      "text": "Comprehensive Metabolic Panel",
+      "left": 40.0,
+      "top": 240.0,
+      "width": 406.0,
+      "height": 30.0,
+      "confidence": 0.95
+    },
+    {
+      "text": "Total Billed                 $286.00",
+      "left": 40.0,
+      "top": 284.0,
+      "width": 504.0,
+      "height": 30.0,
+      "confidence": 0.95
+    },
+    {
+      "text": "Insurance Paid               $201.40",
+      "left": 40.0,
+      "top": 328.0,
+      "width": 504.0,
+      "height": 30.0,
+      "confidence": 0.95
+    },
+    {
+      "text": "Amount Due                    $84.60",
+      "left": 40.0,
+      "top": 372.0,
+      "width": 504.0,
+      "height": 30.0,
+      "confidence": 0.95
+    },
+    {
+      "text": "Pay online at labcorp.com",
+      "left": 40.0,
+      "top": 416.0,
+      "width": 350.0,
+      "height": 30.0,
+      "confidence": 0.95
+    }
+  ]
+}

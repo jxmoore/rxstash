@@ -27,6 +27,12 @@ class LlmSuggester implements Suggester {
     this.clock,
   });
 
+  /// How far the model is trusted against the rule-based parser. The eval
+  /// (tool/eval/README.md) showed the parser is better at amounts and
+  /// categories, so the model's values mostly fill fields the parser left
+  /// empty or only guessed (parser guesses are 0.2-0.4).
+  static const double llmTrust = 0.5;
+
   /// A reply is ~60-100 tokens; the schema's length limits keep it under
   /// this.
   static const int defaultMaxTokens = 200;
@@ -49,7 +55,12 @@ class LlmSuggester implements Suggester {
       jsonSchema: receiptJsonSchema,
       maxTokens: maxTokens,
     );
-    return parseReceiptReply(reply, ocr, modelId: modelId, now: clock?.call());
+    return parseReceiptReply(
+      reply,
+      ocr,
+      modelId: modelId,
+      now: clock?.call(),
+    ).scaled(llmTrust);
   }
 }
 

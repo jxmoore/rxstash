@@ -90,4 +90,26 @@ void main() {
       'other',
     ]);
   });
+
+  test('scaled multiplies every confidence and keeps the values', () {
+    const s = ReceiptSuggestions(
+      provider: FieldSuggestion(
+        value: 'CVS',
+        confidence: 0.8,
+        source: SuggestionSource.llm,
+      ),
+      amountCents: FieldSuggestion(
+        value: 500,
+        confidence: 0.6,
+        source: SuggestionSource.llm,
+      ),
+      llmModelId: 'm',
+    );
+    final half = s.scaled(0.5);
+    expect(half.provider?.value, 'CVS');
+    expect(half.provider?.confidence, closeTo(0.4, 1e-9));
+    expect(half.amountCents?.confidence, closeTo(0.3, 1e-9));
+    expect(half.llmModelId, 'm');
+    expect(half.serviceDate, isNull);
+  });
 }

@@ -1,0 +1,78 @@
+{
+  "imageWidth": 1000,
+  "imageHeight": 436,
+  "lines": [
+    {
+      "text": "Westside Dermatology Associates",
+      "left": 40.0,
+      "top": 20.0,
+      "width": 434.0,
+      "height": 30.0,
+      "confidence": 0.95
+    },
+    {
+      "text": "Billing Statement",
+      "left": 40.0,
+      "top": 64.0,
+      "width": 238.0,
+      "height": 30.0,
+      "confidence": 0.95
+    },
+    {
+      "text": "Statement Date 03/28/2026",
+      "left": 40.0,
+      "top": 108.0,
+      "width": 350.0,
+      "height": 30.0,
+      "confidence": 0.95
+    },
+    {
+      "text": "Previous Balance              $0.00",
+      "left": 40.0,
+      "top": 152.0,
+      "width": 490.0,
+      "height": 30.0,
+      "confidence": 0.95
+    },
+    {
+      "text": "02/17/2026 Office Visit New Pt   $210.00",
+      "left": 40.0,
+      "top": 196.0,
+      "width": 560.0,
+      "height": 30.0,
+      "confidence": 0.95
+    },
+    {
+      "text": "02/17/2026 Biopsy, skin         $180.00",
+      "left": 40.0,
+      "top": 240.0,
+      "width": 546.0,
+      "height": 30.0,
+      "confidence": 0.95
+    },
+    {
+      "text": "Insurance Payment           -$255.00",
+      "left": 40.0,
+      "top": 284.0,
+      "width": 504.0,
+      "height": 30.0,
+      "confidence": 0.95
+    },
+    {
+      "text": "Adjustment                   -$70.00",
+      "left": 40.0,
+      "top": 328.0,
+      "width": 504.0,
+      "height": 30.0,
+      "confidence": 0.95
+    },
+    {
+      "text": "New Balance Due               $65.00",
+      "left": 40.0,
+      "top": 372.0,
+      "width": 504.0,
+      "height": 30.0,
+      "confidence": 0.95
+    }
+  ]
+}

@@ -143,3 +143,34 @@ and `--dart-define=LLM_ROUNDS=<n>` (default 2). On Windows:
 | `provider` | Equal ignoring case, or either contains the other. |
 | `categoryId` | Exactly equal. |
 | `description` | At least half of the expected words (minus "and", "the"...) appear. |
+
+## Model choice (#45), 2026-12-17
+
+Scored on 20 synthetic receipts: the 6 in `test/ai/fixtures/` plus the 14 in
+`tool/eval/cases/` (copy both into one folder and point `EVAL_CASES` at it).
+Windows times are on a 20-thread desktop CPU with 8 threads, Q4_K_M
+weights, greedy decoding.
+
+On their own, every model was worse than the rule-based parser at amounts
+(they picked total charges instead of what the patient paid) and categories
+(they leaned towards "pharmacy"). So `LlmSuggester.llmTrust` (0.5) scales
+the model's confidences below the parser's. The model now fills fields the
+parser left empty or only guessed, and its clean-ups win only there.
+
+| Suggester | Date | Provider | Description | Amount | Category | Windows mean / p90 |
+|---|---|---|---|---|---|---|
+| Rules only | 95% | 85% | 80% | 90% | 95% | 2 ms |
+| + Qwen2.5 1.5B Instruct | **100%** | **90%** | **95%** | **90%** | **100%** | 3.4 s / 4.0 s |
+| + Qwen3 1.7B | 100% | 90% | 95% | 90% | 100% | 3.5 s / 3.9 s |
+| + Llama 3.2 1B Instruct | 90% | 90% | 95% | 90% | 100% | 2.2 s / 2.7 s |
+| + Gemma 3 1B | 90% | 90% | 90% | 90% | 95% | 2.6 s / 3.1 s |
+
+The default is **Qwen2.5 1.5B Instruct**: the most accurate (tied with
+Qwen3, which is slower and larger), Apache 2.0. Llama 3.2 1B is the
+faster alternative. Neither meets the original 2 s Windows target. That is
+acceptable because the form fills from the parser at once and the model
+refines in the background. More threads (12, 16) were slower than 8.
+
+20 synthetic receipts written for this purpose are a small sample: rerun
+with real receipts in `eval_data/receipts` before changing the defaults.
+`EVAL_THREADS` overrides the thread count.

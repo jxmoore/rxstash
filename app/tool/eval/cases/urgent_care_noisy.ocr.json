@@ -1,0 +1,70 @@
+{
+  "imageWidth": 1000,
+  "imageHeight": 392,
+  "lines": [
+    {
+      "text": "- CITYMED URGENT CAR3 -",
+      "left": 40.0,
+      "top": 20.0,
+      "width": 322.0,
+      "height": 30.0,
+      "confidence": 0.95
+    },
+    {
+      "text": "45O Oak Ave Ste 2",
+      "left": 40.0,
+      "top": 64.0,
+      "width": 238.0,
+      "height": 30.0,
+      "confidence": 0.95
+    },
+    {
+      "text": "D0S: O4/19/2O26",
+      "left": 40.0,
+      "top": 108.0,
+      "width": 210.0,
+      "height": 30.0,
+      "confidence": 0.95
+    },
+    {
+      "text": "Ofice Visit Lvl 2      $15O.OO",
+      "left": 40.0,
+      "top": 152.0,
+      "width": 420.0,
+      "height": 30.0,
+      "confidence": 0.95
+    },
+    {
+      "text": "Flu Test Rapid          $35.OO",
+      "left": 40.0,
+      "top": 196.0,
+      "width": 420.0,
+      "height": 30.0,
+      "confidence": 0.95
+    },
+    {
+      "text": "Insur. Adj            -$1OO.OO",
+      "left": 40.0,
+      "top": 240.0,
+      "width": 420.0,
+      "height": 30.0,
+      "confidence": 0.95
+    },
+    {
+      "text": "Pt Resp                 $85.OO",
+      "left": 40.0,
+      "top": 284.0,
+      "width": 420.0,
+      "height": 30.0,
+      "confidence": 0.95
+    },
+    {
+      "text": "Pd Cash                 $85.OO",
+      "left": 40.0,
+      "top": 328.0,
+      "width": 420.0,
+      "height": 30.0,
+      "confidence": 0.95
+    }
+  ]
+}

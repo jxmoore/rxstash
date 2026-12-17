@@ -1,0 +1,78 @@
+{
+  "imageWidth": 1000,
+  "imageHeight": 436,
+  "lines": [
+    {
+      "text": "CVS/pharmacy #4412",
+      "left": 40.0,
+      "top": 20.0,
+      "width": 252.0,
+      "height": 30.0,
+      "confidence": 0.95
+    },
+    {
+      "text": "123 MAIN ST  SPRINGFIELD",
+      "left": 40.0,
+      "top": 64.0,
+      "width": 336.0,
+      "height": 30.0,
+      "confidence": 0.95
+    },
+    {
+      "text": "RX# 6623019  REFILL 2 OF 5",
+      "left": 40.0,
+      "top": 108.0,
+      "width": 364.0,
+      "height": 30.0,
+      "confidence": 0.95
+    },
+    {
+      "text": "LISINOPRIL 10MG TAB  QTY 90",
+      "left": 40.0,
+      "top": 152.0,
+      "width": 378.0,
+      "height": 30.0,
+      "confidence": 0.95
+    },
+    {
+      "text": "Filled: 11/18/2026",
+      "left": 40.0,
+      "top": 196.0,
+      "width": 252.0,
+      "height": 30.0,
+      "confidence": 0.95
+    },
+    {
+      "text": "Retail Price          $42.19",
+      "left": 40.0,
+      "top": 240.0,
+      "width": 392.0,
+      "height": 30.0,
+      "confidence": 0.95
+    },
+    {
+      "text": "Your Insurance Saved  $32.19",
+      "left": 40.0,
+      "top": 284.0,
+      "width": 392.0,
+      "height": 30.0,
+      "confidence": 0.95
+    },
+    {
+      "text": "You Pay               $10.00",
+      "left": 40.0,
+      "top": 328.0,
+      "width": 392.0,
+      "height": 30.0,
+      "confidence": 0.95
+    },
+    {
+      "text": "Thank you for choosing CVS",
+      "left": 40.0,
+      "top": 372.0,
+      "width": 364.0,
+      "height": 30.0,
+      "confidence": 0.95
+    }
+  ]
+}

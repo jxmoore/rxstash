@@ -33,6 +33,7 @@ String _option(String name, String fallback) {
     'EVAL_MODEL' => const String.fromEnvironment('EVAL_MODEL'),
     'EVAL_CASES' => const String.fromEnvironment('EVAL_CASES'),
     'EVAL_RESULTS' => const String.fromEnvironment('EVAL_RESULTS'),
+    'EVAL_THREADS' => const String.fromEnvironment('EVAL_THREADS'),
     _ => '',
   };
   if (defined.isNotEmpty) return defined;
@@ -69,10 +70,12 @@ void main() {
     }
 
     LlmRuntimeHost? host;
+    int? threads;
     if (modelPath.isNotEmpty) {
       prepareLlamaCppForFlutterTest();
+      threads = int.tryParse(_option('EVAL_THREADS', ''));
       host = LlmRuntimeHost(
-        loader: const LlamadartRuntimeLoader(),
+        loader: LlamadartRuntimeLoader(threads: threads),
         modelPath: modelPath,
         idleTimeout: const Duration(hours: 1),
       );
@@ -80,7 +83,7 @@ void main() {
       await host.warmUp();
       stdout.writeln(
         'Loaded $modelPath in ${watch.elapsedMilliseconds} ms '
-        '(${LlamadartRuntimeLoader.defaultThreads} threads).',
+        '(${threads ?? LlamadartRuntimeLoader.defaultThreads} threads).',
       );
     }
     try {

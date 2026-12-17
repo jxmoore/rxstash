@@ -1,0 +1,86 @@
+{
+  "imageWidth": 1000,
+  "imageHeight": 480,
+  "lines": [
+    {
+      "text": "COSTCO WHOLESALE",
+      "left": 40.0,
+      "top": 20.0,
+      "width": 224.0,
+      "height": 30.0,
+      "confidence": 0.95
+    },
+    {
+      "text": "PHARMACY #0118",
+      "left": 40.0,
+      "top": 64.0,
+      "width": 196.0,
+      "height": 30.0,
+      "confidence": 0.95
+    },
+    {
+      "text": "11/09/26 14:22",
+      "left": 40.0,
+      "top": 108.0,
+      "width": 196.0,
+      "height": 30.0,
+      "confidence": 0.95
+    },
+    {
+      "text": "RX 3381902 ATORVASTATIN 20MG",
+      "left": 40.0,
+      "top": 152.0,
+      "width": 392.0,
+      "height": 30.0,
+      "confidence": 0.95
+    },
+    {
+      "text": "QTY 30         8.47",
+      "left": 40.0,
+      "top": 196.0,
+      "width": 266.0,
+      "height": 30.0,
+      "confidence": 0.95
+    },
+    {
+      "text": "SUBTOTAL       8.47",
+      "left": 40.0,
+      "top": 240.0,
+      "width": 266.0,
+      "height": 30.0,
+      "confidence": 0.95
+    },
+    {
+      "text": "TAX            0.00",
+      "left": 40.0,
+      "top": 284.0,
+      "width": 266.0,
+      "height": 30.0,
+      "confidence": 0.95
+    },
+    {
+      "text": "****  TOTAL    8.47",
+      "left": 40.0,
+      "top": 328.0,
+      "width": 266.0,
+      "height": 30.0,
+      "confidence": 0.95
+    },
+    {
+      "text": "VISA           8.47",
+      "left": 40.0,
+      "top": 372.0,
+      "width": 266.0,
+      "height": 30.0,
+      "confidence": 0.95
+    },
+    {
+      "text": "MEMBER 111882913",
+      "left": 40.0,
+      "top": 416.0,
+      "width": 224.0,
+      "height": 30.0,
+      "confidence": 0.95
+    }
+  ]
+}

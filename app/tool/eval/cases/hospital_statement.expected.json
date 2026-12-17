@@ -1,0 +1,7 @@
+{
+  "serviceDate": "2026-10-14",
+  "provider": "Mercy General Hospital",
+  "description": "ER visit, CT head",
+  "amountCents": 45350,
+  "categoryId": "medical"
+}
