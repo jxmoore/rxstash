@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:rxstash/ai/ai_settings.dart';
 import 'package:rxstash/ai/llm/llm_health.dart';
 import 'package:rxstash/ai/llm/llm_models.dart';
+import 'package:rxstash/ai/llm/llm_runtime.dart';
 import 'package:rxstash/ai/llm/model_manager.dart';
 import 'package:rxstash/features/settings/ai_settings_screen.dart';
 import 'package:rxstash/features/settings/app_settings_store.dart';
@@ -79,6 +80,9 @@ Future<Harness> pumpAiSettings(
     overrides: [
       appSettingsStoreProvider.overrideWith((ref) async => store),
       modelManagerProvider.overrideWithValue(manager),
+      llmRuntimeLoaderProvider.overrideWithValue(
+        const UnsupportedLlmRuntimeLoader(),
+      ),
     ],
   );
   addTearDown(container.dispose);

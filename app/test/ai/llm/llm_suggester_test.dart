@@ -204,8 +204,8 @@ void main() {
       );
       await Future<void>.delayed(Duration.zero);
       final s = c.read(llmSuggesterProvider);
-      expect(s, isA<LlmSuggester>());
-      final suggester = s! as LlmSuggester;
+      expect(s, isA<MonitoredLlmSuggester>());
+      final suggester = (s! as MonitoredLlmSuggester).inner as LlmSuggester;
       expect(suggester.modelId, defaultLlmModelId);
       final host = suggester.runtime as LlmRuntimeHost;
       expect(host.modelPath, 'm.gguf');
@@ -232,7 +232,9 @@ void main() {
         const ModelReady(path: 'm.gguf', sizeBytes: 1),
       );
       await Future<void>.delayed(Duration.zero);
-      final first = c.read(llmSuggesterProvider)! as LlmSuggester;
+      final first =
+          (c.read(llmSuggesterProvider)! as MonitoredLlmSuggester).inner
+              as LlmSuggester;
       final host = first.runtime as LlmRuntimeHost;
 
       // Another "ready" for the same file keeps the loaded model.
@@ -241,7 +243,10 @@ void main() {
         const ModelReady(path: 'm.gguf', sizeBytes: 1),
       );
       await Future<void>.delayed(Duration.zero);
-      expect(c.read(llmSuggesterProvider), same(first));
+      expect(
+        (c.read(llmSuggesterProvider)! as MonitoredLlmSuggester).inner,
+        same(first),
+      );
       expect(host.isDisposed, isFalse);
 
       // Deleted: the suggester goes away and the host is disposed.

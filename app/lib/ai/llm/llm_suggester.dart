@@ -2,11 +2,15 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:rxstash/ai/ai_settings.dart';
+import 'package:rxstash/ai/llm/device_memory.dart';
+import 'package:rxstash/ai/llm/llm_health.dart';
+import 'package:rxstash/ai/llm/llm_models.dart';
 import 'package:rxstash/ai/llm/llm_runtime.dart';
 import 'package:rxstash/ai/llm/llm_runtime_host.dart';
 import 'package:rxstash/ai/llm/model_manager.dart';
 import 'package:rxstash/ai/llm/receipt_prompt.dart';
 import 'package:rxstash/ai/ocr.dart';
+import 'package:rxstash/ai/suggestion_service.dart';
 import 'package:rxstash/ai/suggestions.dart';
 
 /// Asks the local LLM to fill in the receipt fields (#45).
@@ -75,5 +79,59 @@ final Provider<Suggester?> llmSuggesterProvider = Provider<Suggester?>((ref) {
   if (path == null) return null;
   final host = LlmRuntimeHost(loader: loader, modelPath: path);
   ref.onDispose(() => unawaited(host.dispose()));
-  return LlmSuggester(runtime: host, modelId: model.id);
+  return MonitoredLlmSuggester(
+    LlmSuggester(runtime: host, modelId: model.id),
+    model: model,
+    memory: ref.watch(deviceMemoryProvider),
+    health: ref.read(llmHealthProvider.notifier),
+    isLoaded: () => host.isLoaded,
+  );
 });
+
+/// Wraps the LLM suggester: skips it when the model isn't loaded and the
+/// device lacks the memory for it, and reports every run's duration (and
+/// time-outs) to [LlmHealthNotifier] so the app can fall back to
+/// heuristics when the model is too slow (#47).
+class MonitoredLlmSuggester implements Suggester {
+  new(
+    this._inner, {
+    required this.model,
+    required this.memory,
+    required this.health,
+    required this.isLoaded,
+    Duration? timeout,
+  }) : timeout = timeout ?? _defaultTimeout();
+
+  final Suggester _inner;
+
+  /// The wrapped suggester.
+  Suggester get inner => _inner;
+
+  final LlmModelSpec model;
+  final DeviceMemory memory;
+  final LlmHealthNotifier health;
+  final bool Function() isLoaded;
+
+  /// Just under `SuggestionService.llmTimeout`, so a time-out is recorded
+  /// here before the service gives up on the result.
+  final Duration timeout;
+
+  static Duration _defaultTimeout() =>
+      SuggestionService.llmTimeout - const Duration(seconds: 1);
+
+  @override
+  Future<ReceiptSuggestions> suggest(OcrResult ocr) async {
+    if (!isLoaded() && !await memory.hasMemoryFor(model)) {
+      return ReceiptSuggestions.empty;
+    }
+    final watch = Stopwatch()..start();
+    try {
+      final result = await _inner.suggest(ocr).timeout(timeout);
+      health.record(watch.elapsed);
+      return result;
+    } on TimeoutException {
+      health.record(watch.elapsed, timedOut: true);
+      rethrow;
+    }
+  }
+}
